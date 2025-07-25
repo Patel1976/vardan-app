@@ -1,0 +1,187 @@
+import { StyleSheet } from 'react-native';
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+    backgroundColor: '#f8f8f8',
+    flexGrow: 1,
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    marginBottom: 25,
+    overflow: 'hidden',
+    elevation: 3,
+  },
+  gradientHeader: {
+    height: 8,
+  },
+  headerContainer: {
+    marginBottom: 20,
+    width: '100%',
+  },
+  profilePictureContainer: {
+    paddingHorizontal: 20,
+  },
+  avatarContainer: {
+    marginTop: 30,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+  },
+  avatarFallback: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#f6861f',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  avatarInitial: {
+    fontSize: 44,
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  cardTitleRow: {
+    alignItems: 'center',
+  },
+  name: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: 700,
+    marginTop: 15,
+    color: '#000',
+  },
+  phone: {
+    fontSize: 18,
+    color: '#000',
+    fontWeight: 700,
+    marginTop: 5,
+  },
+  infoSection: {
+    paddingHorizontal: 15,
+    paddingVertical: 20,
+  },
+  infoBoxContainer: {
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 20,
+  },
+  infoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+  imageBox: {
+    backgroundColor: '#f6861fb3',
+    borderRadius: 50,
+    height: 36,
+    width: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#22222a',
+    fontWeight: 500,
+  },
+  label: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#22222a',
+    fontWeight: 500,
+  },
+  editButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    backgroundColor: '#f6861f',
+    paddingVertical: 15,
+    borderRadius: 10,
+    marginTop: 10,
+  },
+  editButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    lineHeight: 22,
+    marginLeft: 8,
+    fontWeight: 700,
+  },
+  formSection: {
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+  },
+  input: {
+    backgroundColor: '#f6861f0d',
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#f6861f33',
+    marginTop: 5,
+    marginBottom: 15,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+  formButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  cancelButton: {
+    backgroundColor: '#ff0000',
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginRight: 5,
+    alignItems: 'center',
+  },
+  saveButton: {
+    backgroundColor: '#28b463',
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginLeft: 5,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  changeButton: {
+    alignItems: 'center',
+  },
+  changePhotoButton: {
+    backgroundColor: '#f6861f0d',
+    marginTop: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#f6861f33',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    width: 150,
+    justifyContent: 'center',
+  },
+  changePhotoButtonText: {
+    marginLeft: 8,
+    color: '#22222a',
+    fontWeight: 500,
+  },
+});
+
+export default styles;

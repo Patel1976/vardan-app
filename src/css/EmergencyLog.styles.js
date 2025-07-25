@@ -1,0 +1,205 @@
+import { StyleSheet } from 'react-native';
+
+export default StyleSheet.create({
+    container: {
+        padding: 16,
+        backgroundColor: '#fff',
+    },
+    card: {
+        backgroundColor: '#fff',
+        borderRadius: 10,
+        marginBottom: 25,
+        overflow: 'hidden',
+        elevation: 3,
+    },
+    gradientHeader: {
+        height: 8,
+    },
+    cardHeader: {
+        backgroundColor: '#fff',
+    },
+    cardTitle: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: '#333',
+    },
+    cardDesc: {
+        color: '#888891',
+        fontSize: 14,
+        marginTop: 8,
+    },
+    cardTitleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    titleGradient: {
+        paddingVertical: 25,
+        paddingHorizontal: 20,
+        borderRadius: 6,
+    },
+    cardContent: {
+        paddingBottom: 15,
+        paddingHorizontal: 20,
+    },
+    fieldLabelRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+    },
+
+    fieldLabelText: {
+        marginLeft: 6,
+        fontSize: 14,
+        fontWeight: '500',
+        color: '#22222a',
+    },
+    imageBox: {
+        backgroundColor: '#f9fafb',
+        borderWidth: 1,
+        borderColor: '#f6861f33',
+        borderRadius: 10,
+        padding: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 16,
+    },
+    imageBoxContent: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        backgroundColor: '#eceaf1',
+        width: '100%',
+        height: 200,
+    },
+    uploadText: {
+        marginTop: 6,
+        color: '#888891',
+    },
+    previewImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 10,
+    },
+    textArea: {
+        borderColor: '#f6861f33',
+        borderWidth: 1,
+        borderRadius: 10,
+        padding: 10,
+        minHeight: 100,
+        textAlignVertical: 'top',
+        backgroundColor: '#f6861f0d',
+    },
+    submitButton: {
+        backgroundColor: '#f6861f',
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        borderRadius: 10,
+        marginTop: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    submitButtonText: {
+        color: '#fff',
+        fontWeight: '700',
+        fontSize: 16,
+    },
+    dateRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 10,
+        marginBottom: 16,
+        paddingHorizontal: 15,
+    },
+    dateButton: {
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        alignItems: 'center',
+    },
+    dateButtonContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    dateText: {
+        color: '#fff',
+        fontSize: 14,
+        fontWeight: '500',
+    },
+    noLogBox: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#f5f5f5',
+        paddingVertical: 32,
+        borderRadius: 8,
+    },
+    noLogText: {
+        color: '#888891',
+        fontSize: 16,
+        textAlign: 'center',
+    },
+    logItem: {
+        borderRadius: 12,
+        padding: 10,
+        marginBottom: 15,
+    },
+    logHeaderRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 5,
+    },
+    logReason: {
+        flex: 1,
+        color: '#f6861f',
+        fontWeight: '600',
+        fontSize: 15,
+        marginRight: 10,
+    },
+    logDateBadge: {
+        backgroundColor: '#f6861f0d',
+        paddingVertical: 5,
+        paddingHorizontal: 10,
+        borderRadius: 20,
+        borderColor: '#f6861f33',
+        borderWidth: 1,
+    },
+    logDate: {
+        color: '#22222a',
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    logImage: {
+        width: 150,
+        height: 100,
+        borderRadius: 10,
+        marginTop: 8,
+    },
+    uploadText: {
+        fontSize: 14,
+        color: '#aaa',
+        marginTop: 10,
+        textAlign: 'center',
+    },
+    modalBackground: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.9)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    fullImage: {
+        width: '90%',
+        height: '70%',
+    },
+    closeButton: {
+        marginTop: 20,
+        backgroundColor: '#f6861f',
+        padding: 12,
+        borderRadius: 8,
+    },
+    closeButtonText: {
+        color: '#fff',
+        fontWeight: '600',
+    },
+});
