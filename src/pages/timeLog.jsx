@@ -18,7 +18,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import AntIcon from 'react-native-vector-icons/AntDesign';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import styles from '../css/timelog.styles';
-import axios from '../context/axiosInstance';
+import api from '../context/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
 
@@ -140,7 +140,7 @@ const TimeLog = () => {
       setIsCheckedIn(true);
       setCheckInTime(now);
       setElapsedTime(0);
-      const response = await axios.post(
+      const response = await api.post(
         '/add-timelogs',
         { user_id: user.id, type: 'check-in' }
       );
@@ -176,7 +176,7 @@ const TimeLog = () => {
     LocationModule.stopLocationService();
     console.log('Native location service requested to stop.');
     try {
-      const response = await axios.post(
+      const response = await api.post(
         '/add-timelogs',
         { user_id: user.id, type: 'check-out' }
       );
@@ -202,7 +202,7 @@ const TimeLog = () => {
     if (!user || authLoading) return;
     setIsTodayLogLoading(true);
     try {
-      const response = await axios.post(
+      const response = await api.post(
         `/timelogs/${user.id}`
       );
       if (response.data.success && response.data.data.length > 0) {
@@ -271,7 +271,7 @@ const TimeLog = () => {
   const fetchLogHistory = async () => {
     if (!user || authLoading) return;
     try {
-      const response = await axios.post(
+      const response = await api.post(
         '/staff-timelog-range',
         {
           user_id: user.id,

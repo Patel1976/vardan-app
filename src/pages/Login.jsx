@@ -17,7 +17,7 @@ import {
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../css/LoginPage.styles';
-import axios from '../context/axiosInstance';
+import api from '../context/axiosInstance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
@@ -57,7 +57,7 @@ const LoginScreen = ({ navigation }) => {
   const requestOtp = async (phoneNumber, currentDeviceId, currentDeviceName, forceLogout = false) => {
     setIsLoading(true);
     try {
-      const response = await axios.post(`/auth/request-otp`, {
+      const response = await api.post(`/auth/request-otp`, {
         phone: phoneNumber,
         device_id: currentDeviceId,
         device_name: currentDeviceName,
@@ -92,7 +92,7 @@ const LoginScreen = ({ navigation }) => {
     }
     setIsLoading(true);
     try {
-      const checkResponse = await axios.post(`/auth/check-device-login`, {
+      const checkResponse = await api.post(`/auth/check-device-login`, {
         phone: phone,
         device_id: deviceId,
         device_name: deviceName,
@@ -148,7 +148,7 @@ const LoginScreen = ({ navigation }) => {
     }
     setIsLoading(true);
     try {
-      const response = await axios.post(`/auth/login`, {
+      const response = await api.post(`/auth/login`, {
         phone,
         otp,
         device_id: deviceId,
@@ -158,6 +158,7 @@ const LoginScreen = ({ navigation }) => {
         const user = response.data.data.userData;
         const token = response.data.data.token;
         await AsyncStorage.setItem('auth_token', token);
+        api.defaults.headers.Authorization = `Bearer ${token}`;
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
         await saveUserDataToNativePrefs(user, token);
         setIsLoggedIn(true);

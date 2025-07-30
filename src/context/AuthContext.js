@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { NativeModules, NativeEventEmitter } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios, { setupInterceptors } from './axiosInstance';
+import api, { setupInterceptors } from './axiosInstance';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
 
 const { LocationModule } = NativeModules;
@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
     try {
-      const res = await axios.post(`/auth/verifyJWT`, {});
+      const res = await api.post(`/auth/verifyJWT`, {});
       if (res.status === 200) {
         const userData = await AsyncStorage.getItem('user_data');
         saveUserDataToNativePrefs(userData);

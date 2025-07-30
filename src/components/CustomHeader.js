@@ -61,18 +61,20 @@ const CustomHeader = () => {
             accessibilityLabel="Close dropdown"
           />
           <View style={[styles.dropdown, { top: 50 }]}>
-            <TouchableOpacity onPress={() => { closeMenu(); navigation.navigate('Profile'); }}
-              style={styles.menuItemTouchable}
-              accessibilityLabel="My Profile option"
-            >
-              <Text style={styles.menuItem}>My Profile</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { closeMenu(); handleLogout(); }}
-              style={styles.menuItemTouchable}
-              accessibilityLabel="Logout option"
-            >
-              <Text style={[styles.menuItem, { color: 'red' }]}>Logout</Text>
-            </TouchableOpacity>
+            <Pressable onPress={(e) => e.stopPropagation()}>
+              <TouchableOpacity onPress={() => { closeMenu(); navigation.navigate('Profile'); }}
+                style={styles.menuItemTouchable}
+                accessibilityLabel="My Profile option"
+                >
+                <Text style={styles.menuItem}>My Profile</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => { closeMenu(); handleLogout(); }}
+                style={styles.menuItemTouchable}
+                accessibilityLabel="Logout option"
+                >
+                <Text style={[styles.menuItem, { color: 'red' }]}>Logout</Text>
+              </TouchableOpacity>
+            </Pressable>
           </View>
         </>
       )}

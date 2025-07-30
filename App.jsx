@@ -7,6 +7,7 @@ import BottomTabs from './src/components/BottomTabs';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import SplashScreen from './src/components/SplashScreen';
 import { UIProvider } from './src/context/UIContext';
+import GlobalTouchHandler from './src/components/GlobalTouchHandler';
 
 const Stack = createNativeStackNavigator();
 const AppNavigator = () => {
@@ -33,7 +34,9 @@ const App = () => (
   <AuthProvider>
     <SafeAreaProvider>
       <UIProvider>
-        <AppNavigator />
+        <GlobalTouchHandler>
+          <AppNavigator />
+        </GlobalTouchHandler>
       </UIProvider>
     </SafeAreaProvider>
   </AuthProvider >
