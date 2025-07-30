@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import Feather from 'react-native-vector-icons/Feather';
+import { useUI } from '../context/UIContext';
 
 import Dashboard from '../pages/dashboard';
 import TimeLog from '../pages/timeLog';
@@ -11,29 +13,21 @@ import Profile from '../pages/profile';
 import CustomHeader from '../components/CustomHeader';
 
 const Tab = createBottomTabNavigator();
-
 const BottomTabs = () => {
-  const [menuVisible, setMenuVisible] = useState(false);
-  const toggleMenu = () => setMenuVisible(!menuVisible);
+  const insets = useSafeAreaInsets();
+  const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
 
   const getScreenOptions = (navigation) => ({
-    headerTitle: () => (
-      <CustomHeader
-        navigation={navigation}
-        menuVisible={menuVisible}
-        setMenuVisible={setMenuVisible}
-        toggleMenu={toggleMenu}
-      />
-    ),
+    headerTitle: () => <CustomHeader />,
     headerStyle: {
       backgroundColor: '#222222',
-      height: 70,
+      height: Platform.OS === 'android' ? 60 + insets.top : 60,
     },
     tabBarActiveTintColor: '#f6861f',
     tabBarInactiveTintColor: '#ffffff',
     tabBarStyle: {
       backgroundColor: '#222222',
-      height: 75,
+      height: 75 + insets.bottom,
       paddingTop: 10,
     },
     tabBarLabelStyle: {
@@ -43,8 +37,16 @@ const BottomTabs = () => {
   });
 
   return (
-    <>
-      <Tab.Navigator initialRouteName="Time Logs">
+    <View style={{ flex: 1 }}>
+      <Tab.Navigator initialRouteName="Time Logs"
+       screenListeners={{
+          tabPress: () => {
+            if (isHeaderDropdownOpen) {
+              setIsHeaderDropdownOpen(false);
+            }
+          },
+        }}
+      >
         <Tab.Screen
           name="Dashboard"
           component={Dashboard}
@@ -114,7 +116,7 @@ const BottomTabs = () => {
           })}
         />
       </Tab.Navigator>
-    </>
+    </View >
   );
 };
 

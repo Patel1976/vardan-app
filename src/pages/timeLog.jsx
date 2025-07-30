@@ -9,6 +9,7 @@ import {
   NativeModules,
   NativeEventEmitter,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import LinearGradient from 'react-native-linear-gradient';
@@ -44,15 +45,20 @@ const TimeLog = () => {
   const [checkOutTime, setCheckOutTime] = useState(null);
   const [logs, setLogs] = useState([]);
   const today = new Date();
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(today.getDate() - 6);
-  const [startDate, setStartDate] = useState(sevenDaysAgo);
   const [endDate, setEndDate] = useState(today);
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - 7);
+    return d;
+  });
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [todayLog, setTodayLog] = useState(null);
   const [user, setUser] = useState(null);
   const { isLoggedIn, authLoading } = useAuth();
+  const [isCheckInLoading, setIsCheckInLoading] = useState(false);
+  const [isCheckOutLoading, setIsCheckOutLoading] = useState(false);
+  const [isTodayLogLoading, setIsTodayLogLoading] = useState(true);
 
   useEffect(() => {
     const loadUserAndSyncNativePrefs = async () => {
@@ -70,13 +76,14 @@ const TimeLog = () => {
   }, [authLoading]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      if (isCheckedIn) {
+    let interval;
+    if (isCheckedIn && !isTodayLogLoading) {
+      interval = setInterval(() => {
         setElapsedTime((prev) => prev + 1);
-      }
-    }, 1000);
+      }, 1000);
+    }
     return () => clearInterval(interval);
-  }, [isCheckedIn]);
+  }, [isCheckedIn, isTodayLogLoading]);
 
   useEffect(() => {
     const subscription = locationEventEmitter.addListener('onLocationUpdate', (locationData) => {
@@ -125,6 +132,7 @@ const TimeLog = () => {
     if (!canProceed) {
       return;
     }
+    setIsCheckInLoading(true);
     try {
       LocationModule.startLocationService();
       console.log('Native location service requested to start.');
@@ -153,6 +161,8 @@ const TimeLog = () => {
       setCheckInTime(null);
       setElapsedTime(0);
       LocationModule.stopLocationService();
+    } finally {
+      setIsCheckInLoading(false);
     }
   };
 
@@ -161,6 +171,7 @@ const TimeLog = () => {
       Alert.alert('Error', 'User data not loaded. Please try again.');
       return;
     }
+    setIsCheckOutLoading(true);
     setIsCheckedIn(false);
     LocationModule.stopLocationService();
     console.log('Native location service requested to stop.');
@@ -182,14 +193,14 @@ const TimeLog = () => {
       Alert.alert('Error occurred during check-out', error.message || 'Please try again.');
       setIsCheckedIn(true);
       LocationModule.startLocationService();
+    } finally {
+      setIsCheckOutLoading(false);
     }
   };
 
   const fetchTodayTimelog = async () => {
-    if (!user || authLoading) {
-      console.log("Skipping fetchTodayTimelog: user not available or auth still loading.");
-      return;
-    }
+    if (!user || authLoading) return;
+    setIsTodayLogLoading(true);
     try {
       const response = await axios.post(
         `/timelogs/${user.id}`
@@ -246,6 +257,8 @@ const TimeLog = () => {
     } catch (error) {
       console.error('Error fetching today log:', error);
       LocationModule.stopLocationService();
+    } finally {
+      setIsTodayLogLoading(false);
     }
   };
 
@@ -256,10 +269,7 @@ const TimeLog = () => {
   }, [user, authLoading]);
 
   const fetchLogHistory = async () => {
-    if (!user || authLoading) {
-      console.log("Skipping fetchLogHistory: user not available or auth still loading.");
-      return;
-    }
+    if (!user || authLoading) return;
     try {
       const response = await axios.post(
         '/staff-timelog-range',
@@ -324,9 +334,13 @@ const TimeLog = () => {
                 <View style={styles.statusCardCheckin}>
                   <Text style={styles.subText}>Working Time</Text>
                   <View style={styles.timerCircle}>
-                    <Text style={styles.timerText}>
-                      {formatElapsedTime(elapsedTime)}
-                    </Text>
+                    {isTodayLogLoading ? (
+                      <ActivityIndicator size="large" color="#f6861f" />
+                    ) : (
+                      <Text style={styles.timerText}>
+                        {formatElapsedTime(elapsedTime)}
+                      </Text>
+                    )}
                     <Text style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
                       hrs&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sec
                     </Text>
@@ -335,9 +349,16 @@ const TimeLog = () => {
                 <TouchableOpacity
                   onPress={handleCheckOut}
                   style={[styles.button, styles.redButton]}
+                  disabled={isCheckOutLoading}
                 >
-                  <AntIcon name="logout" size={18} color="#fff" />
-                  <Text style={styles.buttonText}>Check Out</Text>
+                  {isCheckOutLoading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <AntIcon name="logout" size={18} color="#fff" />
+                      <Text style={styles.buttonText}>Check Out</Text>
+                    </>
+                  )}
                 </TouchableOpacity>
               </View>
             </>
@@ -353,9 +374,16 @@ const TimeLog = () => {
                 <TouchableOpacity
                   onPress={handleCheckIn}
                   style={[styles.button, styles.orangeButton]}
+                  disabled={isCheckInLoading}
                 >
-                  <Icon name="clock" size={18} color="#fff" />
-                  <Text style={styles.buttonText}>Check In</Text>
+                  {isCheckInLoading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Icon name="clock" size={18} color="#fff" />
+                      <Text style={styles.buttonText}>Check In</Text>
+                    </>
+                  )}
                 </TouchableOpacity>
               </View>
             </>
@@ -427,16 +455,15 @@ const TimeLog = () => {
             value={startDate}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            minimumDate={
-              endDate?.toDateString() === today.toDateString()
-                ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7)
-                : undefined
-            }
+            minimumDate={new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - 7)}
             maximumDate={endDate}
             onChange={(event, selectedDate) => {
               setShowStartPicker(Platform.OS === 'ios');
               if (event.type === 'set' && selectedDate) {
                 setStartDate(selectedDate);
+                if (selectedDate > endDate) {
+                  setEndDate(selectedDate);
+                }
               }
             }}
           />
@@ -448,15 +475,14 @@ const TimeLog = () => {
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             minimumDate={startDate}
-            maximumDate={
-              startDate?.toDateString() === today.toDateString()
-                ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7)
-                : today
-            }
+            maximumDate={new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7)}
             onChange={(event, selectedDate) => {
               setShowEndPicker(Platform.OS === 'ios');
               if (event.type === 'set' && selectedDate) {
                 setEndDate(selectedDate);
+                if (selectedDate < startDate) {
+                  setStartDate(selectedDate);
+                }
               }
             }}
           />

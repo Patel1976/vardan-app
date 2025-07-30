@@ -32,11 +32,7 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
         private const val BACKGROUND_LOCATION_REQUEST_CODE = 1002
         private const val POST_NOTIFICATIONS_REQUEST_CODE = 1003
         private const val BATTERY_OPTIMIZATION_REQUEST_CODE = 1004
-        /**
-         * Sends an event to the React Native JavaScript side.
-         * @param eventName The name of the event (e.g., "onLocationUpdate")
-         * @param params A JSON string of the data to send.
-         */
+
         @JvmStatic
         fun sendEvent(eventName: String, params: String) {
             if (reactContext != null && reactContext!!.hasActiveCatalystInstance()) {
@@ -106,31 +102,40 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             postNotificationsGranted = ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         }
-        if (fineLocationGranted && coarseLocationGranted && backgroundLocationGranted && postNotificationsGranted) {
-            promise.resolve(true)
-            return
+        val permissionsToRequest = mutableListOf<String>()
+        if (!fineLocationGranted) permissionsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (!coarseLocationGranted) permissionsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted) {
+           permissionsToRequest.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         }
-        val permissionsToRequest: Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_BACKGROUND_LOCATION,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.ACCESS_BACKGROUND_LOCATION
-            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !postNotificationsGranted) {
+            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (permissionsToRequest.isNotEmpty()) {
+            ActivityCompat.requestPermissions(currentActivity, permissionsToRequest.toTypedArray(), FINE_LOCATION_REQUEST_CODE)
+            promise.resolve(false)
         } else {
-            arrayOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
+            var allRequiredPermissionsAreTrue = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted) {
+                allRequiredPermissionsAreTrue = false
+                Log.w(TAG, "Background location permission not 'Allow all the time'. Directing to settings.")
+                openAppSettings()
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !postNotificationsGranted) {
+                allRequiredPermissionsAreTrue = false
+                Log.w(TAG, "Post Notifications permission not granted. Directing to settings.")
+                openAppSettings()
+            }
+        
+            promise.resolve(allRequiredPermissionsAreTrue)
         }
-        ActivityCompat.requestPermissions(currentActivity, permissionsToRequest, FINE_LOCATION_REQUEST_CODE)
-        promise.resolve(false)
+    }
+    private fun openAppSettings() {
+        val currentActivity = currentActivity ?: return
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        val uri = Uri.fromParts("package", currentActivity.packageName, null)
+        intent.data = uri
+        currentActivity.startActivity(intent)
     }
     @ReactMethod
     fun requestBatteryOptimizationExemption(promise: Promise) {
@@ -154,8 +159,7 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
             promise.resolve(true)
         }
     }
-
-    // FIX: Updated method to accept authToken
+    
     @ReactMethod
     fun saveUserDataToPrefs(userId: String, uuid: String, name: String, authToken: String) {
         val prefs = reactApplicationContext.getSharedPreferences("NTWG", Context.MODE_PRIVATE)

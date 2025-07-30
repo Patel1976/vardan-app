@@ -1,16 +1,18 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Login from './src/pages/Login';
 import BottomTabs from './src/components/BottomTabs';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import SplashScreen from './src/components/SplashScreen';
+import { UIProvider } from './src/context/UIContext';
 
 const Stack = createNativeStackNavigator();
 const AppNavigator = () => {
   const { isLoggedIn } = useAuth();
 
-   if (isLoggedIn === null) {
+  if (isLoggedIn === null) {
     return <SplashScreen />;
   }
 
@@ -29,8 +31,12 @@ const AppNavigator = () => {
 
 const App = () => (
   <AuthProvider>
-    <AppNavigator />
-  </AuthProvider>
+    <SafeAreaProvider>
+      <UIProvider>
+        <AppNavigator />
+      </UIProvider>
+    </SafeAreaProvider>
+  </AuthProvider >
 );
 
 export default App;

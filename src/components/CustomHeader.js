@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Image, TouchableOpacity, Text, StyleSheet } from 'react-native';
-import axios from '../context/axiosInstance';
+import { View, Image, TouchableOpacity, Text, StyleSheet, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import axios from '../context/axiosInstance';
 import { useAuth } from '../context/AuthContext';
+import { useUI } from '../context/UIContext';
 
-const CustomHeader = ({ toggleMenu, menuVisible }) => {
-  const { setIsLoggedIn } = useAuth();
-  const navigation = useNavigation();
+const CustomHeader = () => {
   const [user, setUser] = useState(null);
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { setIsLoggedIn } = useAuth();
+  const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
@@ -19,9 +23,11 @@ const CustomHeader = ({ toggleMenu, menuVisible }) => {
     }, [])
   );
   const userInitial = user?.name?.charAt(0)?.toUpperCase() || 'U';
+  const toggleMenu = () => setIsHeaderDropdownOpen(prev => !prev);
+  const closeMenu = () => setIsHeaderDropdownOpen(false);
+
   const handleLogout = async () => {
     try {
-      const token = await AsyncStorage.getItem('auth_token');
       await axios.post(`/auth/logout`, {});
     } catch (err) {
       console.log('Logout API failed:', err.message);
@@ -32,46 +38,45 @@ const CustomHeader = ({ toggleMenu, menuVisible }) => {
   };
 
   return (
-    <View style={styles.headerContainer}>
-      <Image source={require('../../assets/logo.png')} style={styles.logo} />
-
-      <View style={{ position: 'relative' }}>
-        <TouchableOpacity onPress={toggleMenu}>
-          {user?.image ? (
-            <Image
-              source={{ uri: `${user.image}` }}
-              style={styles.profileImage}
-            />
-          ) : (
-            <View style={styles.initialCircle}>
-              <Text style={styles.initialText}>{userInitial}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* Dropdown Menu */}
-        {menuVisible && (
-          <View style={styles.dropdown}>
-            <TouchableOpacity
-              onPress={() => {
-                toggleMenu();
-                navigation.navigate('Profile');
-              }}
+    <>
+      <View style={styles.headerContainer}>
+        <Image source={require('../../assets/logo.png')} style={styles.logo} />
+        <View style={{ position: 'relative' }}>
+          <TouchableOpacity onPress={toggleMenu}>
+            {user?.image ? (
+              <Image source={{ uri: `data:image/jpeg;base64,${user.image}` }} style={styles.profileImage} />
+            ) : (
+              <View style={styles.initialCircle}>
+                <Text style={styles.initialText}>{userInitial}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+      {isHeaderDropdownOpen && (
+        <>
+          <Pressable
+            style={styles.overlay}
+            onPress={closeMenu}
+            accessibilityLabel="Close dropdown"
+          />
+          <View style={[styles.dropdown, { top: 50 }]}>
+            <TouchableOpacity onPress={() => { closeMenu(); navigation.navigate('Profile'); }}
+              style={styles.menuItemTouchable}
+              accessibilityLabel="My Profile option"
             >
               <Text style={styles.menuItem}>My Profile</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                toggleMenu();
-                handleLogout();
-              }}
+            <TouchableOpacity onPress={() => { closeMenu(); handleLogout(); }}
+              style={styles.menuItemTouchable}
+              accessibilityLabel="Logout option"
             >
               <Text style={[styles.menuItem, { color: 'red' }]}>Logout</Text>
             </TouchableOpacity>
           </View>
-        )}
-      </View>
-    </View>
+        </>
+      )}
+    </>
   );
 };
 
@@ -85,7 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     width: '100%',
     backgroundColor: '#222222',
-    height: 70,
+    height: '100%',
   },
   logo: {
     width: 120,
@@ -113,24 +118,30 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#fff',
   },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.0)',
+    zIndex: 998,
+  },
   dropdown: {
     position: 'absolute',
-    top: 50,
-    right: 0,
+    right: 10,
     width: 160,
     backgroundColor: '#fff',
     borderRadius: 10,
     paddingVertical: 8,
-    paddingHorizontal: 12,
     shadowColor: '#000',
     shadowOpacity: 0.2,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
     elevation: 5,
-    zIndex: 999,
+    zIndex: 1000,
+  },
+  menuItemTouchable: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
   },
   menuItem: {
-    paddingVertical: 7,
     fontSize: 14,
     color: '#22222a',
   },

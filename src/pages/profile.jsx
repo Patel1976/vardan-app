@@ -9,6 +9,7 @@ import {
   Alert,
   PermissionsAndroid,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import LinearGradient from 'react-native-linear-gradient';
@@ -22,22 +23,25 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({});
   const [user, setUser] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
     const fetchUserData = async () => {
       const userData = await AsyncStorage.getItem('user_data');
       if (userData) {
         const parsedUser = JSON.parse(userData);
         setUser(parsedUser);
+        const imageForDisplay = parsedUser.image?.startsWith('data:')
+          ? parsedUser.image
+          : parsedUser.image
+            ? `data:image/jpeg;base64,${parsedUser.image}`
+            : null;
         setFormData({
           username: parsedUser.name || '',
           email: parsedUser.email || '',
           department: parsedUser.department || '',
           address: parsedUser.address || '',
           phone: parsedUser.phone || '',
-          profilePicture:
-            parsedUser.image?.startsWith('data:')
-              ? parsedUser.image
-              : `data:image/jpeg;base64,${parsedUser.image}`,
+          profilePicture: imageForDisplay,
         });
       }
     };
@@ -139,19 +143,20 @@ const Profile = () => {
 
   const handleSubmit = async () => {
     try {
-      const token = await AsyncStorage.getItem('auth_token');
+      setIsSaving(true);
       const userData = await AsyncStorage.getItem('user_data');
       const parsedUser = JSON.parse(userData);
       const userId = parsedUser.id;
+      const imageForBackend = formData.profilePicture?.startsWith('data:')
+        ? formData.profilePicture.split(',')[1]
+        : formData.profilePicture;
       const payload = {
         name: formData.username,
         email: formData.email,
         department: formData.department,
         address: formData.address,
         phone: formData.phone,
-        image: formData.profilePicture?.startsWith('data:')
-          ? formData.profilePicture.split(',')[1]
-          : '',
+        image: imageForBackend,
       };
       const response = await axios.put(
         `/staff-user-update/${userId}`,
@@ -162,7 +167,7 @@ const Profile = () => {
         setIsEditing(false);
         await AsyncStorage.setItem('user_data', JSON.stringify({
           ...response.data.data,
-          image: formData.profilePicture,
+          image: imageForBackend,
         }));
         setUser(response.data.data);
       } else {
@@ -171,6 +176,8 @@ const Profile = () => {
     } catch (error) {
       console.error('Update error:', error.response?.data || error.message);
       Alert.alert('Error', 'Failed to update profile');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -203,7 +210,7 @@ const Profile = () => {
 
             {isEditing && (
               <View style={styles.changeButton}>
-                <TouchableOpacity onPress={onPressImage} style={styles.changePhotoButton}>
+                <TouchableOpacity onPress={onPressImage} style={styles.changePhotoButton} disabled={isSaving}>
                   <Icon name="camera" size={16} color="#f6861f" />
                   <Text style={styles.changePhotoButtonText}>Change Photo</Text>
                 </TouchableOpacity>
@@ -275,6 +282,7 @@ const Profile = () => {
               placeholder="Name"
               value={formData.username}
               onChangeText={(text) => handleChange('username', text)}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}><Icon name="mail" size={14} color="#f6861f" /> Email</Text>
@@ -283,6 +291,7 @@ const Profile = () => {
               placeholder="Email"
               value={formData.email}
               onChangeText={(text) => handleChange('email', text)}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}><Icon name="briefcase" size={14} color="#f6861f" /> Department</Text>
@@ -291,6 +300,7 @@ const Profile = () => {
               placeholder="Department"
               value={formData.department}
               onChangeText={(text) => handleChange('department', text)}
+              editable={!isSaving}
             />
 
             <Text style={styles.label}><Icon name="map-pin" size={14} color="#f6861f" /> Address</Text>
@@ -300,14 +310,19 @@ const Profile = () => {
               placeholder="Address"
               value={formData.address}
               onChangeText={(text) => handleChange('address', text)}
+              editable={!isSaving}
             />
 
             <View style={styles.formButtons}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setIsEditing(false)}>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => setIsEditing(false)} disabled={isSaving}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.saveButton} onPress={handleSubmit}>
-                <Text style={styles.saveButtonText}>Save</Text>
+              <TouchableOpacity style={styles.saveButton} onPress={handleSubmit} disabled={isSaving}>
+                {isSaving ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.saveButtonText}>Save</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>

@@ -10,6 +10,7 @@ import {
   Platform,
   Alert,
   PermissionsAndroid,
+  ActivityIndicator,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -23,17 +24,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const EmergencyLog = () => {
   const today = new Date();
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(today.getDate() - 6);
+  const [endDate, setEndDate] = useState(today);
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - 6);
+    return d;
+  });
   const [image, setImage] = useState(null);
   const [reason, setReason] = useState('');
   const [logs, setLogs] = useState([]);
-  const [startDate, setStartDate] = useState(sevenDaysAgo);
-  const [endDate, setEndDate] = useState(today);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const requestCameraPermission = async () => {
     try {
@@ -129,6 +132,7 @@ const EmergencyLog = () => {
         Alert.alert('Validation', 'Please upload an image and enter a reason.');
         return;
       }
+      setIsSubmitting(true);
       const userData = await AsyncStorage.getItem('user_data');
       const user = JSON.parse(userData);
       const userId = user.id;
@@ -149,6 +153,8 @@ const EmergencyLog = () => {
     } catch (error) {
       console.error('Submit Error:', error);
       Alert.alert('Error', 'Something went wrong while submitting the log.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -206,7 +212,7 @@ const EmergencyLog = () => {
             <Icon name="image" size={16} color="#f6861f" />
             <Text style={styles.fieldLabelText}>Upload Image</Text>
           </View>
-          <TouchableOpacity style={styles.imageBox} onPress={onPressImage}>
+          <TouchableOpacity style={styles.imageBox} onPress={onPressImage} disabled={isSubmitting}>
             <View style={styles.imageBoxContent}>
               {image ? (
                 <Image source={{ uri: image.uri }} style={styles.previewImage} />
@@ -229,11 +235,18 @@ const EmergencyLog = () => {
             placeholder="Describe your emergency..."
             value={reason}
             onChangeText={setReason}
+            editable={!isSubmitting}
           />
 
-          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-            <Icon name="alert-triangle" size={18} color="#fff" style={{ marginRight: 6 }} />
-            <Text style={styles.submitButtonText}>Submit</Text>
+          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Icon name="alert-triangle" size={18} color="#fff" style={{ marginRight: 6 }} />
+                <Text style={styles.submitButtonText}>Submit</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -281,11 +294,7 @@ const EmergencyLog = () => {
             value={startDate}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            minimumDate={
-              endDate?.toDateString() === today.toDateString()
-                ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7)
-                : undefined
-            }
+            minimumDate={new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - 6)}
             maximumDate={endDate}
             onChange={(event, selectedDate) => {
               if (Platform.OS === 'android') setShowStartPicker(false);
@@ -300,11 +309,7 @@ const EmergencyLog = () => {
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             minimumDate={startDate}
-            maximumDate={
-              startDate?.toDateString() === today.toDateString()
-                ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7)
-                : today
-            }
+            maximumDate={new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7) > today ? today : new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7)}
             onChange={(event, selectedDate) => {
               if (Platform.OS === 'android') setShowEndPicker(false);
               if (selectedDate) setEndDate(selectedDate);

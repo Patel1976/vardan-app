@@ -8,6 +8,7 @@ import styles from '../css/dashboard.styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from '../context/axiosInstance';
 import { useFocusEffect } from '@react-navigation/native';
+import { useLoader } from '../context/LoaderContext';
 
 const today = new Date();
 

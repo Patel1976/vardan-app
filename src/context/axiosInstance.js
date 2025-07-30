@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const BASE_URL = 'https://281347dc4efb.ngrok-free.app/api/app';
+const BASE_URL = 'https://bb0ca621a68b.ngrok-free.app/api/app';
 const api = axios.create({
     baseURL: BASE_URL,
     headers: {
