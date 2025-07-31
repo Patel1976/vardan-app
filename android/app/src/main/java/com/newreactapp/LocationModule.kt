@@ -172,4 +172,14 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
         }
         Log.d(TAG, "User data and token saved to SharedPreferences: $userId, $uuid, $name, Token: ${authToken.take(5)}...")
     }
+
+    @ReactMethod
+    fun clearUserDataPrefs() {
+        val prefs = reactApplicationContext.getSharedPreferences("NTWG", Context.MODE_PRIVATE)
+        with(prefs.edit()) {
+            clear()
+            apply()
+        }
+        Log.d(TAG, "All user data cleared from SharedPreferences.")
+    }
 }

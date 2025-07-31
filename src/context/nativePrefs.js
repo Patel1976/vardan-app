@@ -39,3 +39,15 @@ export const clearUserDataFromNativePrefs = async () => {
     console.log('iOS native preferences clearing not implemented yet.');
   }
 };
+
+export const clearAllUserData = async () => {
+  try {
+    await AsyncStorage.clear();
+    if (Platform.OS === 'android' && LocationModule && LocationModule.clearUserDataPrefs) {
+      await LocationModule.clearUserDataPrefs();
+    }
+    console.log('All user data cleared.');
+  } catch (e) {
+    console.error('Failed to clear all user data:', e);
+  }
+};

@@ -60,7 +60,7 @@ class LocationTrackingService : Service() {
         }
     }
 
-    private val BASE_API_URL = "https://bb0ca621a68b.ngrok-free.app/api/app"
+    private val BASE_API_URL = "https://7881c04a417d.ngrok-free.app/api/app"
     private val ADD_STAFF_LOCATION_ENDPOINT = "/add-staff-location"
 
     override fun onCreate() {
@@ -212,8 +212,10 @@ class LocationTrackingService : Service() {
                 response.use {
                     if (response.code == 401) {
                         Log.e(TAG, "API call unauthorized (401). Token might be expired or invalid. Stopping service.")
+                        stopLocationUpdates()
                         stopSelf()
                         LocationModule.sendEvent("onAuthError", "Unauthorized")
+                        return
                     } else if (!response.isSuccessful) {
                         Log.e(TAG, "Failed to send location. Server responded with ${response.code}: ${response.body?.string()}")
                     } else {

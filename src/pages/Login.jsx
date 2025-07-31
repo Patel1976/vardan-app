@@ -20,7 +20,7 @@ import styles from '../css/LoginPage.styles';
 import api from '../context/axiosInstance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
-import { saveUserDataToNativePrefs } from '../context/nativePrefs';
+import { clearAllUserData, saveUserDataToNativePrefs } from '../context/nativePrefs';
 import DeviceInfo from 'react-native-device-info';
 
 const LoginScreen = ({ navigation }) => {
@@ -157,6 +157,7 @@ const LoginScreen = ({ navigation }) => {
       if (response.data.success === 1) {
         const user = response.data.data.userData;
         const token = response.data.data.token;
+        await clearAllUserData();
         await AsyncStorage.setItem('auth_token', token);
         api.defaults.headers.Authorization = `Bearer ${token}`;
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
