@@ -24,7 +24,7 @@ import { clearAllUserData, saveUserDataToNativePrefs } from '../context/nativePr
 import DeviceInfo from 'react-native-device-info';
 
 const LoginScreen = ({ navigation }) => {
-  const { setIsLoggedIn } = useAuth();
+  const { setIsLoggedIn, setUser } = useAuth();
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -160,6 +160,7 @@ const LoginScreen = ({ navigation }) => {
         api.defaults.headers.Authorization = `Bearer ${token}`;
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
         await saveUserDataToNativePrefs(user, token);
+        setUser(user);
         setIsLoggedIn(true);
       } else {
         showAlert('Verification Failed', response.data.message || 'Invalid OTP');

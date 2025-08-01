@@ -1,24 +1,32 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useUI } from '../context/UIContext';
 
 const GlobalTouchHandler = ({ children }) => {
   const { setIsHeaderDropdownOpen } = useUI();
 
   const handleGlobalPress = () => {
-    // Close dropdown when tapping anywhere
     setIsHeaderDropdownOpen(false);
   };
 
   return (
-    <Pressable style={styles.fullScreen} onPress={handleGlobalPress}>
-      {children}
-    </Pressable>
+    <View style={styles.container} pointerEvents="box-none">
+      <Pressable
+        style={styles.overlay}
+        onPress={handleGlobalPress}
+        pointerEvents="box-none" // don't block child scrolls/taps
+      >
+        {children}
+      </Pressable>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  fullScreen: {
+  container: {
+    flex: 1,
+  },
+  overlay: {
     flex: 1,
   },
 });

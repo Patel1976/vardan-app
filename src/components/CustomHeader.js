@@ -43,7 +43,7 @@ const CustomHeader = () => {
       <View style={styles.headerContainer}>
         <Image source={require('../../assets/logo.png')} style={styles.logo} />
         <View style={{ position: 'relative' }}>
-          <TouchableOpacity onPress={toggleMenu}>
+          <TouchableOpacity onPress={toggleMenu} activeOpacity={1}>
             {user?.image ? (
               <Image source={{ uri: `${IMAGE_BASE_URL}${user.image}` }} style={styles.profileImage} />
             ) : (
@@ -121,11 +121,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#fff',
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.0)',
-    zIndex: 998,
-  },
+  // overlay: {
+  //   ...StyleSheet.absoluteFillObject,
+  //   backgroundColor: 'rgba(0,0,0,0.0)',
+  //   zIndex: 998,
+  // },
   dropdown: {
     position: 'absolute',
     right: 10,

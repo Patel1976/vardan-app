@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }) => {
         const userData = await AsyncStorage.getItem('user_data');
         saveUserDataToNativePrefs(userData);
         setIsLoggedIn(true);
+        setUser(JSON.parse(userData));
         return true;
       } else {
         await logout();
