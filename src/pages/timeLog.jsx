@@ -135,7 +135,6 @@ const TimeLog = () => {
     setIsCheckInLoading(true);
     try {
       LocationModule.startLocationService();
-      console.log('Native location service requested to start.');
       const now = new Date();
       setIsCheckedIn(true);
       setCheckInTime(now);
@@ -174,7 +173,6 @@ const TimeLog = () => {
     setIsCheckOutLoading(true);
     setIsCheckedIn(false);
     LocationModule.stopLocationService();
-    console.log('Native location service requested to stop.');
     try {
       const response = await api.post(
         '/add-timelogs',

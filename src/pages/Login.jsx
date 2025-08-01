@@ -41,10 +41,8 @@ const LoginScreen = ({ navigation }) => {
       try {
         const uniqueId = await DeviceInfo.getUniqueId();
         setDeviceId(uniqueId);
-        console.log("Device Unique ID:", uniqueId);
         const name = await DeviceInfo.getDeviceName();
         setDeviceName(name);
-        console.log("Device Name:", name);
       } catch (error) {
         console.error("Error getting device info:", error);
         setDeviceId('unknown-device-id-' + Math.random().toString(36).substring(7));

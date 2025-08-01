@@ -16,32 +16,31 @@ import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/Feather';
 import styles from '../css/Profile.styles';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from '../context/axiosInstance';
-import RNFS from 'react-native-fs';
+import api from '../context/axiosInstance';
+import { useAuth } from '../context/AuthContext';
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({});
-  const [user, setUser] = useState(null);
+  const { user, setUser } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
+  const IMAGE_BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/';
   useEffect(() => {
     const fetchUserData = async () => {
       const userData = await AsyncStorage.getItem('user_data');
       if (userData) {
         const parsedUser = JSON.parse(userData);
         setUser(parsedUser);
-        const imageForDisplay = parsedUser.image?.startsWith('data:')
-          ? parsedUser.image
-          : parsedUser.image
-            ? `data:image/jpeg;base64,${parsedUser.image}`
-            : null;
+        const imageUrl = parsedUser.image
+          ? `${IMAGE_BASE_URL}${parsedUser.image}`
+          : null;
         setFormData({
           username: parsedUser.name || '',
           email: parsedUser.email || '',
           department: parsedUser.department || '',
           address: parsedUser.address || '',
           phone: parsedUser.phone || '',
-          profilePicture: imageForDisplay,
+          profilePicture: imageUrl,
         });
       }
     };
@@ -83,31 +82,17 @@ const Profile = () => {
     );
   };
 
-  const convertToBase64 = async (uri) => {
-    try {
-      const base64 = await RNFS.readFile(uri, 'base64');
-      return base64;
-    } catch (err) {
-      console.error('Error converting to base64:', err);
-      return null;
-    }
-  };
-
   const openImagePicker = () => {
-    const options = {
-      mediaType: 'photo',
-      includeBase64: false,
-    };
-    launchImageLibrary(options, async (response) => {
+    const options = { mediaType: 'photo' };
+    launchImageLibrary(options, (response) => {
       const asset = response.assets?.[0];
       if (asset?.uri) {
-        const base64 = await convertToBase64(asset.uri);
-        if (base64) {
-          setFormData({
-            ...formData,
-            profilePicture: `data:${asset.type};base64,${base64}`,
-          });
-        }
+        setFormData({
+          ...formData,
+          profilePicture: asset.uri,
+          profilePictureName: asset.fileName,
+          profilePictureType: asset.type
+        });
       }
     });
   };
@@ -118,21 +103,16 @@ const Profile = () => {
       Alert.alert('Permission Denied', 'Camera permission is required');
       return;
     }
-    const options = {
-      mediaType: 'photo',
-      includeBase64: false,
-      saveToPhotos: true,
-    };
-    launchCamera(options, async (response) => {
+    const options = { mediaType: 'photo', saveToPhotos: true };
+    launchCamera(options, (response) => {
       const asset = response.assets?.[0];
       if (asset?.uri) {
-        const base64 = await convertToBase64(asset.uri);
-        if (base64) {
-          setFormData({
-            ...formData,
-            profilePicture: `data:${asset.type};base64,${base64}`,
-          });
-        }
+        setFormData({
+          ...formData,
+          profilePicture: asset.uri,
+          profilePictureName: asset.fileName,
+          profilePictureType: asset.type
+        });
       }
     });
   };
@@ -147,35 +127,54 @@ const Profile = () => {
       const userData = await AsyncStorage.getItem('user_data');
       const parsedUser = JSON.parse(userData);
       const userId = parsedUser.id;
-      const imageForBackend = formData.profilePicture?.startsWith('data:')
-        ? formData.profilePicture.split(',')[1]
-        : formData.profilePicture;
-      const payload = {
-        name: formData.username,
-        email: formData.email,
-        department: formData.department,
-        address: formData.address,
-        phone: formData.phone,
-        image: imageForBackend,
-      };
-      const response = await axios.put(
+      const formDataToSend = new FormData();
+      formDataToSend.append('name', formData.username);
+      formDataToSend.append('email', formData.email);
+      formDataToSend.append('department', formData.department);
+      formDataToSend.append('address', formData.address);
+      formDataToSend.append('phone', formData.phone);
+      if (formData.profilePicture) {
+        formDataToSend.append('image', {
+          uri: formData.profilePicture,
+          type: formData.profilePictureType || 'image/jpeg',
+          name: formData.profilePictureName || `profile_${userId}.${(formData.profilePictureType || 'jpeg').split('/')[1]}`
+        });
+      }
+      formDataToSend.append('_method', 'PUT');
+      const response = await api.post(
         `/staff-user-update/${userId}`,
-        payload
+        formDataToSend,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
       );
+      console.log('Response:', response.data);
       if (response.data.success) {
         Alert.alert('Success', 'Profile updated successfully');
         setIsEditing(false);
-        await AsyncStorage.setItem('user_data', JSON.stringify({
-          ...response.data.data,
-          image: imageForBackend,
+        const updatedUser = response.data.data;
+        await AsyncStorage.setItem('user_data', JSON.stringify(updatedUser));
+        setUser(updatedUser);
+        const imageForDisplay = updatedUser.image
+          ? `${IMAGE_BASE_URL}${updatedUser.image}`
+          : null;
+        setFormData((prev) => ({
+          ...prev,
+          username: updatedUser.name || '',
+          email: updatedUser.email || '',
+          department: updatedUser.department || '',
+          address: updatedUser.address || '',
+          phone: updatedUser.phone || '',
+          profilePicture: imageForDisplay,
         }));
-        setUser(response.data.data);
       } else {
         Alert.alert('Update Failed', response.data.message);
       }
     } catch (error) {
       console.error('Update error:', error.response?.data || error.message);
-      Alert.alert('Error', 'Failed to update profile');
+      Alert.alert('Error', error.response?.data?.message || 'Failed to update profile');
     } finally {
       setIsSaving(false);
     }

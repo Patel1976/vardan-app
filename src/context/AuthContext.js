@@ -10,6 +10,7 @@ const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(null);
+  const [user, setUser] = useState(null);
 
   const logout = async () => {
     await AsyncStorage.multiRemove(['auth_token', 'user_data']);
@@ -54,7 +55,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn, verifyToken, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn, verifyToken, logout, user, setUser }}>
       {children}
     </AuthContext.Provider>
   );

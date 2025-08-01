@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const BASE_URL = 'https://7881c04a417d.ngrok-free.app/api/app';
+const BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/api/app';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -14,7 +14,6 @@ export const setupInterceptors = (verifyToken) => {
   const reqInterceptor = api.interceptors.request.use(
     async (config) => {
       const token = await AsyncStorage.getItem('auth_token');
-      console.log('Sending token:', token);
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }

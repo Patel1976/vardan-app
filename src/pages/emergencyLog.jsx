@@ -37,6 +37,7 @@ const EmergencyLog = () => {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const IMAGE_BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/';
 
   const requestCameraPermission = async () => {
     try {
@@ -78,20 +79,14 @@ const EmergencyLog = () => {
   const openImagePicker = () => {
     const options = {
       mediaType: 'photo',
-      includeBase64: true,
-      maxHeight: 2000,
-      maxWidth: 2000,
     };
     launchImageLibrary(options, (response) => {
-      if (response.didCancel) {
-        console.log('User cancelled image picker');
-      } else if (response.error) {
-        console.log('Image picker error: ', response.error);
-      } else {
-        let imageUri = response.uri || response.assets?.[0]?.uri;
+      const asset = response.assets?.[0];
+      if (asset?.uri) {
         setImage({
-          uri: imageUri,
-          base64: response.assets?.[0]?.base64,
+          uri: asset.uri,
+          fileName: asset.fileName,
+          type: asset.type,
         });
       }
     });
@@ -105,22 +100,15 @@ const EmergencyLog = () => {
     }
     const options = {
       mediaType: 'photo',
-      includeBase64: true,
       saveToPhotos: true,
-      maxHeight: 2000,
-      maxWidth: 2000,
     };
     launchCamera(options, (response) => {
-      if (response.didCancel) {
-        console.log('User cancelled camera');
-      } else if (response.errorCode) {
-        console.log('Camera Error: ', response.errorMessage);
-        Alert.alert('Camera Error', response.errorMessage || 'Unknown error');
-      } else {
-        const imageUri = response.assets?.[0]?.uri;
+      const asset = response.assets?.[0];
+      if (asset?.uri) {
         setImage({
-          uri: imageUri,
-          base64: response.assets?.[0]?.base64,
+          uri: asset.uri,
+          fileName: asset.fileName,
+          type: asset.type,
         });
       }
     });
@@ -128,7 +116,7 @@ const EmergencyLog = () => {
 
   const handleSubmit = async () => {
     try {
-      if (!image?.base64 || !reason.trim()) {
+      if (!image?.uri || !reason.trim()) {
         Alert.alert('Validation', 'Please upload an image and enter a reason.');
         return;
       }
@@ -136,11 +124,19 @@ const EmergencyLog = () => {
       const userData = await AsyncStorage.getItem('user_data');
       const user = JSON.parse(userData);
       const userId = user.id;
-      const response = await axios.post('/create-gallery-log', {
-        image: `${image.base64}`,
-        user_id: userId,
-        description: reason,
-        date: new Date().toISOString(),
+      const formDataToSend = new FormData();
+      formDataToSend.append('user_id', userId);
+      formDataToSend.append('description', reason);
+      formDataToSend.append('date', new Date().toISOString());
+      formDataToSend.append('image', {
+        uri: image.uri,
+        type: image.type || 'image/jpeg',
+        name: image.fileName || `emergency_${Date.now()}.jpg`
+      });
+      const response = await axios.post('/create-gallery-log', formDataToSend, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
       if (response.data.success) {
         Alert.alert('Success', 'Emergency log submitted successfully.');
@@ -236,6 +232,7 @@ const EmergencyLog = () => {
             value={reason}
             onChangeText={setReason}
             editable={!isSubmitting}
+            multiline={true} 
           />
 
           <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={isSubmitting}>
@@ -342,7 +339,7 @@ const EmergencyLog = () => {
                   {log.image_path ? (
                     typeof log.image_path === 'string' ? (
                       <Image
-                        source={{ uri: `data:image/png;base64,${log.image_path}` }}
+                        source={{ uri: `${IMAGE_BASE_URL}${log.image_path}` }}
                         style={styles.logImage}
                         resizeMode="cover"
                       />
@@ -368,7 +365,7 @@ const EmergencyLog = () => {
         <View style={styles.modalBackground}>
           {typeof previewImage === 'string' ? (
             <Image
-              source={{ uri: `data:image/png;base64,${previewImage}` }}
+              source={{ uri: `${IMAGE_BASE_URL}${previewImage}` }}
               style={styles.fullImage}
               resizeMode="contain"
             />

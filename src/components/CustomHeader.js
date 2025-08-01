@@ -8,11 +8,12 @@ import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 
 const CustomHeader = () => {
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { setIsLoggedIn } = useAuth();
   const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
+  const IMAGE_BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/';
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
@@ -44,7 +45,7 @@ const CustomHeader = () => {
         <View style={{ position: 'relative' }}>
           <TouchableOpacity onPress={toggleMenu}>
             {user?.image ? (
-              <Image source={{ uri: `data:image/jpeg;base64,${user.image}` }} style={styles.profileImage} />
+              <Image source={{ uri: `${IMAGE_BASE_URL}${user.image}` }} style={styles.profileImage} />
             ) : (
               <View style={styles.initialCircle}>
                 <Text style={styles.initialText}>{userInitial}</Text>
