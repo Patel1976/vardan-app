@@ -13,7 +13,7 @@ const CustomHeader = () => {
   const navigation = useNavigation();
   const { setIsLoggedIn } = useAuth();
   const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
-  const IMAGE_BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://7ffabdf7392b.ngrok-free.app/';
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
@@ -121,11 +121,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#fff',
   },
-  // overlay: {
-  //   ...StyleSheet.absoluteFillObject,
-  //   backgroundColor: 'rgba(0,0,0,0.0)',
-  //   zIndex: 998,
-  // },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.0)',
+    zIndex: 998,
+  },
   dropdown: {
     position: 'absolute',
     right: 10,

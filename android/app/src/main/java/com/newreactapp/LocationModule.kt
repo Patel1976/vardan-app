@@ -159,6 +159,25 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
             promise.resolve(true)
         }
     }
+
+    @ReactMethod
+    fun requestNotificationPermission(promise: Promise) {
+        val currentActivity = currentActivity
+        if (currentActivity == null) {
+            promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.requestPermissions(
+                currentActivity,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                POST_NOTIFICATIONS_REQUEST_CODE
+            )
+            promise.resolve(true)
+        } else {
+            promise.resolve(true)
+        }
+    }
     
     @ReactMethod
     fun saveUserDataToPrefs(userId: String, uuid: String, name: String, authToken: String) {
@@ -181,5 +200,51 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
             apply()
         }
         Log.d(TAG, "All user data cleared from SharedPreferences.")
+    }
+
+    @ReactMethod
+    fun requestAllStartupPermissions(promise: Promise) {
+        val currentActivity = currentActivity
+        if (currentActivity == null) {
+            promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
+            return
+        }
+        val permissionsToRequest = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            permissionsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        if (ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            permissionsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (permissionsToRequest.isNotEmpty()) {
+            ActivityCompat.requestPermissions(currentActivity, permissionsToRequest.toTypedArray(), FINE_LOCATION_REQUEST_CODE)
+            promise.resolve("Requested missing permissions.")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val powerManager = currentActivity.getSystemService(Context.POWER_SERVICE) as PowerManager
+            val packageName = currentActivity.packageName
+            if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                android.app.AlertDialog.Builder(currentActivity)
+                    .setTitle("Battery Optimization")
+                    .setMessage("To ensure the app runs smoothly in the background, please disable battery optimization for this app.")
+                    .setPositiveButton("Go to Settings") { _, _ ->
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        intent.data = Uri.parse("package:$packageName")
+                        currentActivity.startActivity(intent)
+                    }
+                    .setNegativeButton("Cancel") { dialog, _ ->
+                        dialog.dismiss()
+                    }
+                    .show()
+                promise.resolve("Prompted user to disable battery optimization.")
+                return
+            }
+        }
+        promise.resolve("All permissions and battery optimization are handled.")
     }
 }

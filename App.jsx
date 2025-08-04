@@ -8,10 +8,19 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import SplashScreen from './src/components/SplashScreen';
 import { UIProvider } from './src/context/UIContext';
 import GlobalTouchHandler from './src/components/GlobalTouchHandler';
+import { NativeModules, Platform } from 'react-native';
+const { LocationModule } = NativeModules;
 
 const Stack = createNativeStackNavigator();
 const AppNavigator = () => {
   const { isLoggedIn } = useAuth();
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      LocationModule.requestAllStartupPermissions()
+        .then(res => console.log(res))
+        .catch(err => console.error(err));
+    }
+  }, []);
 
   if (isLoggedIn === null) {
     return <SplashScreen />;
@@ -34,9 +43,9 @@ const App = () => (
   <AuthProvider>
     <SafeAreaProvider>
       <UIProvider>
-        <GlobalTouchHandler>
-          <AppNavigator />
-        </GlobalTouchHandler>
+        {/* <GlobalTouchHandler> */}
+        <AppNavigator />
+        {/* </GlobalTouchHandler> */}
       </UIProvider>
     </SafeAreaProvider>
   </AuthProvider >

@@ -37,7 +37,7 @@ const EmergencyLog = () => {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const IMAGE_BASE_URL = 'https://1fff5d7c945a.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://7ffabdf7392b.ngrok-free.app/';
 
   const requestCameraPermission = async () => {
     try {
