@@ -13,7 +13,7 @@ const CustomHeader = () => {
   const navigation = useNavigation();
   const { setIsLoggedIn } = useAuth();
   const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
-  const IMAGE_BASE_URL = 'https://7ffabdf7392b.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://7f3ed169cce1.ngrok-free.app/';
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {

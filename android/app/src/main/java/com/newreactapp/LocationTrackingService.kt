@@ -60,7 +60,7 @@ class LocationTrackingService : Service() {
         }
     }
 
-    private val BASE_API_URL = "https://7ffabdf7392b.ngrok-free.app/api/app"
+    private val BASE_API_URL = "https://7f3ed169cce1.ngrok-free.app/api/app"
     private val ADD_STAFF_LOCATION_ENDPOINT = "/add-staff-location"
 
     override fun onCreate() {

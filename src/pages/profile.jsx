@@ -24,7 +24,7 @@ const Profile = () => {
   const [formData, setFormData] = useState({});
   const { user, setUser } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
-  const IMAGE_BASE_URL = 'https://7ffabdf7392b.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://7f3ed169cce1.ngrok-free.app/';
   useEffect(() => {
     const fetchUserData = async () => {
       const userData = await AsyncStorage.getItem('user_data');

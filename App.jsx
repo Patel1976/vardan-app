@@ -16,7 +16,7 @@ const AppNavigator = () => {
   const { isLoggedIn } = useAuth();
   useEffect(() => {
     if (Platform.OS === 'android') {
-      LocationModule.requestAllStartupPermissions()
+      LocationModule.requestStartupPermissions()
         .then(res => console.log(res))
         .catch(err => console.error(err));
     }

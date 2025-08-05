@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import android.location.LocationManager
 import androidx.annotation.NonNull
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -20,6 +21,11 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import org.json.JSONException
 import org.json.JSONObject
+import com.google.android.gms.common.api.ResolvableApiException
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.LocationSettingsRequest
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.Priority
 
 class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
     init {
@@ -32,6 +38,7 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
         private const val BACKGROUND_LOCATION_REQUEST_CODE = 1002
         private const val POST_NOTIFICATIONS_REQUEST_CODE = 1003
         private const val BATTERY_OPTIMIZATION_REQUEST_CODE = 1004
+        private const val PERMISSION_REQUEST_CODE = 1005
 
         @JvmStatic
         fun sendEvent(eventName: String, params: String) {
@@ -86,49 +93,45 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
     }
     @ReactMethod
     fun requestAllLocationPermissions(promise: Promise) {
-        val currentActivity = currentActivity
-        if (currentActivity == null) {
+        val currentActivity = currentActivity ?: run {
             promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
             return
         }
-        val fineLocationGranted = ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseLocationGranted = ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        var backgroundLocationGranted = true
-        var postNotificationsGranted = true
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            backgroundLocationGranted = ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            postNotificationsGranted = ContextCompat.checkSelfPermission(currentActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        }
-        val permissionsToRequest = mutableListOf<String>()
-        if (!fineLocationGranted) permissionsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
-        if (!coarseLocationGranted) permissionsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted) {
-           permissionsToRequest.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !postNotificationsGranted) {
-            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (permissionsToRequest.isNotEmpty()) {
-            ActivityCompat.requestPermissions(currentActivity, permissionsToRequest.toTypedArray(), FINE_LOCATION_REQUEST_CODE)
+        val fineLocationGranted = ContextCompat.checkSelfPermission(
+            currentActivity, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseLocationGranted = ContextCompat.checkSelfPermission(
+            currentActivity, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val backgroundLocationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContextCompat.checkSelfPermission(
+                currentActivity, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        } else true
+        val notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                currentActivity, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else true
+        val missingPermissions = mutableListOf<String>()
+        if (!fineLocationGranted) missingPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (!coarseLocationGranted) missingPermissions.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted)
+            missingPermissions.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted)
+            missingPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (missingPermissions.isNotEmpty()) {
+            ActivityCompat.requestPermissions(currentActivity, missingPermissions.toTypedArray(), PERMISSION_REQUEST_CODE)
             promise.resolve(false)
-        } else {
-            var allRequiredPermissionsAreTrue = true
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted) {
-                allRequiredPermissionsAreTrue = false
-                Log.w(TAG, "Background location permission not 'Allow all the time'. Directing to settings.")
-                openAppSettings()
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !postNotificationsGranted) {
-                allRequiredPermissionsAreTrue = false
-                Log.w(TAG, "Post Notifications permission not granted. Directing to settings.")
-                openAppSettings()
-            }
-        
-            promise.resolve(allRequiredPermissionsAreTrue)
+            return
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !backgroundLocationGranted) {
+            Log.w(TAG, "Background location permission missing. Redirecting to settings.")
+            openAppSettings()
+            promise.resolve(false)
+            return
+        }
+        promise.resolve(true)
     }
     private fun openAppSettings() {
         val currentActivity = currentActivity ?: return
@@ -203,7 +206,7 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
     }
 
     @ReactMethod
-    fun requestAllStartupPermissions(promise: Promise) {
+    fun requestStartupPermissions(promise: Promise) {
         val currentActivity = currentActivity
         if (currentActivity == null) {
             promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
@@ -222,29 +225,44 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
         }
         if (permissionsToRequest.isNotEmpty()) {
             ActivityCompat.requestPermissions(currentActivity, permissionsToRequest.toTypedArray(), FINE_LOCATION_REQUEST_CODE)
-            promise.resolve("Requested missing permissions.")
+            promise.resolve("Requested startup permissions.")
+        } else {
+            promise.resolve("All startup permissions granted.")
+        }
+    }
+    private fun isLocationEnabled(context: Context): Boolean {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+            locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }
+    @ReactMethod
+    fun promptEnableLocation(promise: Promise) {
+        val currentActivity = currentActivity ?: run {
+            promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val powerManager = currentActivity.getSystemService(Context.POWER_SERVICE) as PowerManager
-            val packageName = currentActivity.packageName
-            if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
-                android.app.AlertDialog.Builder(currentActivity)
-                    .setTitle("Battery Optimization")
-                    .setMessage("To ensure the app runs smoothly in the background, please disable battery optimization for this app.")
-                    .setPositiveButton("Go to Settings") { _, _ ->
-                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                        intent.data = Uri.parse("package:$packageName")
-                        currentActivity.startActivity(intent)
-                    }
-                    .setNegativeButton("Cancel") { dialog, _ ->
-                        dialog.dismiss()
-                    }
-                    .show()
-                promise.resolve("Prompted user to disable battery optimization.")
-                return
+        val builder = LocationSettingsRequest.Builder()
+            .addLocationRequest(
+                com.google.android.gms.location.LocationRequest.Builder(
+                    Priority.PRIORITY_HIGH_ACCURACY, 30000
+                ).build()
+            )
+            .setAlwaysShow(true)
+        val client = LocationServices.getSettingsClient(currentActivity)
+        val task = client.checkLocationSettings(builder.build())
+        task.addOnSuccessListener {
+            promise.resolve(true)
+        }
+        task.addOnFailureListener { e ->
+            if (e is ResolvableApiException) {
+                try {
+                    e.startResolutionForResult(currentActivity, 1001)
+                } catch (sendEx: Exception) {
+                    promise.reject("E_RESOLUTION_FAILED", "Failed to prompt location settings.")
+                }
+            } else {
+                promise.reject("E_LOCATION_DISABLED", "Location settings are inadequate.")
             }
         }
-        promise.resolve("All permissions and battery optimization are handled.")
     }
 }
