@@ -88,6 +88,7 @@ export default StyleSheet.create({
         minHeight: 100,
         textAlignVertical: 'top',
         backgroundColor: '#f6861f0d',
+        color: '#22222a',
     },
     submitButton: {
         backgroundColor: '#f6861f',

@@ -433,7 +433,7 @@ const TimeLog = () => {
             <LinearGradient colors={['#ffd166', '#cc5c00']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.dateButton}>
               <View style={styles.dateButtonContent}>
                 <Icon name="calendar" size={16} color="#fff" />
-                <Text style={styles.dateText}>{format(startDate, 'MMMM do, yyyy')}</Text>
+                <Text style={styles.dateText}>{format(startDate, 'MMM do, yyyy')}</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>
@@ -442,7 +442,7 @@ const TimeLog = () => {
             <LinearGradient colors={['#ffd166', '#cc5c00']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.dateButton}>
               <View style={styles.dateButtonContent}>
                 <Icon name="calendar" size={16} color="#fff" />
-                <Text style={styles.dateText}>{format(endDate, 'MMMM do, yyyy')}</Text>
+                <Text style={styles.dateText}>{format(endDate, 'MMM do, yyyy')}</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>

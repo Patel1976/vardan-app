@@ -214,6 +214,7 @@ const LoginScreen = ({ navigation }) => {
                       editable={!isLoading}
                       onSubmitEditing={handleSendOtp}
                       returnKeyType="go"
+                      placeholderTextColor="#666"
                     />
                   </View>
                   <TouchableOpacity
@@ -243,7 +244,8 @@ const LoginScreen = ({ navigation }) => {
                       maxLength={4}
                       editable={!isLoading}
                       onSubmitEditing={handleVerifyOtp}
-                      returnKeyType="go" 
+                      returnKeyType="go"
+                      placeholderTextColor="#666" 
                     />
                   </View>
                   <Text style={styles.otpInfo}>OTP sent to {phone}</Text>

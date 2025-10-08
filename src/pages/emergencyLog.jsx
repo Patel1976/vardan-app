@@ -37,7 +37,7 @@ const EmergencyLog = () => {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const IMAGE_BASE_URL = 'https://7f3ed169cce1.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
 
   const requestCameraPermission = async () => {
     try {
@@ -229,6 +229,7 @@ const EmergencyLog = () => {
           <TextInput
             style={styles.textArea}
             placeholder="Describe your emergency..."
+            placeholderTextColor="#666"
             value={reason}
             onChangeText={setReason}
             editable={!isSubmitting}
@@ -271,7 +272,7 @@ const EmergencyLog = () => {
             <LinearGradient colors={['#ffd166', '#cc5c00']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.dateButton}>
               <View style={styles.dateButtonContent}>
                 <Icon name="calendar" size={16} color="#fff" />
-                <Text style={styles.dateText}>{format(startDate, 'MMMM do, yyyy')}</Text>
+                <Text style={styles.dateText}>{format(startDate, 'MMM do, yyyy')}</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>
@@ -280,7 +281,7 @@ const EmergencyLog = () => {
             <LinearGradient colors={['#ffd166', '#cc5c00']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.dateButton}>
               <View style={styles.dateButtonContent}>
                 <Icon name="calendar" size={16} color="#fff" />
-                <Text style={styles.dateText}>{format(endDate, 'MMMM do, yyyy')}</Text>
+                <Text style={styles.dateText}>{format(endDate, 'MMM do, yyyy')}</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>

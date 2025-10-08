@@ -24,7 +24,7 @@ const Profile = () => {
   const [formData, setFormData] = useState({});
   const { user, setUser } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
-  const IMAGE_BASE_URL = 'https://7f3ed169cce1.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
   useEffect(() => {
     const fetchUserData = async () => {
       const userData = await AsyncStorage.getItem('user_data');
@@ -279,6 +279,7 @@ const Profile = () => {
             <TextInput
               style={styles.input}
               placeholder="Name"
+              placeholderTextColor="#666"
               value={formData.username}
               onChangeText={(text) => handleChange('username', text)}
               editable={!isSaving}
@@ -288,6 +289,7 @@ const Profile = () => {
             <TextInput
               style={styles.input}
               placeholder="Email"
+              placeholderTextColor="#666"
               value={formData.email}
               onChangeText={(text) => handleChange('email', text)}
               editable={!isSaving}
@@ -297,6 +299,7 @@ const Profile = () => {
             <TextInput
               style={styles.input}
               placeholder="Department"
+              placeholderTextColor="#666"
               value={formData.department}
               onChangeText={(text) => handleChange('department', text)}
               editable={!isSaving}
@@ -307,6 +310,7 @@ const Profile = () => {
               style={[styles.input, { height: 80 }]}
               multiline
               placeholder="Address"
+              placeholderTextColor="#666"
               value={formData.address}
               onChangeText={(text) => handleChange('address', text)}
               editable={!isSaving}

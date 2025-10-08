@@ -9,6 +9,27 @@ const { LocationModule } = NativeModules;
  * @param {string} [userData.name=''] - User's name.
  * @param {string} [authToken=''] - The authentication token.
  */
+
+export const checkAndPromptEnableLocation = async () => {
+  if (Platform.OS === 'android' && LocationModule && LocationModule.promptEnableLocation) {
+    try {
+      const enabled = await LocationModule.promptEnableLocation();
+      if (enabled) {
+        console.log('Location is enabled, start tracking.');
+      } else {
+        console.log('User prompted to enable location.');
+      }
+      return enabled;
+    } catch (error) {
+      console.error('Error checking or prompting location:', error);
+      return false;
+    }
+  } else {
+    console.warn('LocationModule not available or platform is not Android.');
+    return false;
+  }
+};
+
 export const saveUserDataToNativePrefs = async (userData, authToken = '') => {
   if (Platform.OS === 'android' && LocationModule && LocationModule.saveUserDataToPrefs) {
     try {

@@ -13,7 +13,7 @@ const CustomHeader = () => {
   const navigation = useNavigation();
   const { setIsLoggedIn } = useAuth();
   const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
-  const IMAGE_BASE_URL = 'https://7f3ed169cce1.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
@@ -28,8 +28,11 @@ const CustomHeader = () => {
   const closeMenu = () => setIsHeaderDropdownOpen(false);
 
   const handleLogout = async () => {
+    const authToken = await AsyncStorage.getItem('auth_token');
     try {
-      await axios.post(`/auth/logout`, {});
+      await axios.post(`/auth/logout`, {}, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
     } catch (err) {
       console.log('Logout API failed:', err.message);
     } finally {
@@ -66,13 +69,13 @@ const CustomHeader = () => {
               <TouchableOpacity onPress={() => { closeMenu(); navigation.navigate('Profile'); }}
                 style={styles.menuItemTouchable}
                 accessibilityLabel="My Profile option"
-                >
+              >
                 <Text style={styles.menuItem}>My Profile</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => { closeMenu(); handleLogout(); }}
                 style={styles.menuItemTouchable}
                 accessibilityLabel="Logout option"
-                >
+              >
                 <Text style={[styles.menuItem, { color: 'red' }]}>Logout</Text>
               </TouchableOpacity>
             </Pressable>

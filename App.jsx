@@ -15,11 +15,32 @@ const Stack = createNativeStackNavigator();
 const AppNavigator = () => {
   const { isLoggedIn } = useAuth();
   useEffect(() => {
-    if (Platform.OS === 'android') {
-      LocationModule.requestStartupPermissions()
-        .then(res => console.log(res))
-        .catch(err => console.error(err));
-    }
+    // if (Platform.OS === 'android') {
+    //   LocationModule.requestStartupPermissions()
+    //     .then(res => console.log(res))
+    //     .catch(err => console.error(err));
+    // }
+    const checkPermissionsAndLocation = async () => {
+      if (Platform.OS === 'android' && LocationModule) {
+        try {
+          // Request startup location & notification permissions
+          await LocationModule.requestStartupPermissions();
+
+          // Check if device location is enabled, prompt if not
+          const enabled = await LocationModule.promptEnableLocation();
+          if (enabled) {
+            console.log('Device location is enabled.');
+            // You can start location tracking service here if needed
+          } else {
+            console.log('User prompted to enable location.');
+          }
+        } catch (error) {
+          console.error('Error checking or prompting location:', error);
+        }
+      }
+    };
+
+    checkPermissionsAndLocation();
   }, []);
 
   if (isLoggedIn === null) {

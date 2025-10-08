@@ -241,22 +241,31 @@ class LocationModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
             promise.reject("E_ACTIVITY_NULL", "Current activity is null.")
             return
         }
+        // Use existing helper function
+        if (isLocationEnabled(currentActivity)) {
+            promise.resolve(true)
+            return
+        }
+        // Build a LocationRequest for high accuracy
+        val locationRequest = com.google.android.gms.location.LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            300000L // 5 minutes
+        ).build()
         val builder = LocationSettingsRequest.Builder()
-            .addLocationRequest(
-                com.google.android.gms.location.LocationRequest.Builder(
-                    Priority.PRIORITY_HIGH_ACCURACY, 30000
-                ).build()
-            )
-            .setAlwaysShow(true)
+            .addLocationRequest(locationRequest)
+            .setAlwaysShow(true) // Show dialog even if settings are partially satisfied
         val client = LocationServices.getSettingsClient(currentActivity)
         val task = client.checkLocationSettings(builder.build())
         task.addOnSuccessListener {
+            // User has enabled required location settings
             promise.resolve(true)
         }
         task.addOnFailureListener { e ->
             if (e is ResolvableApiException) {
                 try {
+                    // Show system dialog to enable location
                     e.startResolutionForResult(currentActivity, 1001)
+                    promise.resolve(false) // User prompted, not yet enabled
                 } catch (sendEx: Exception) {
                     promise.reject("E_RESOLUTION_FAILED", "Failed to prompt location settings.")
                 }

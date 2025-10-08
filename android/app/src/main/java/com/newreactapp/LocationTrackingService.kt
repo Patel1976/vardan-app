@@ -60,7 +60,7 @@ class LocationTrackingService : Service() {
         }
     }
 
-    private val BASE_API_URL = "https://7f3ed169cce1.ngrok-free.app/api/app"
+    private val BASE_API_URL = "https://59fc11b6dc47.ngrok-free.app/api/app"
     private val ADD_STAFF_LOCATION_ENDPOINT = "/add-staff-location"
 
     override fun onCreate() {
@@ -133,9 +133,9 @@ class LocationTrackingService : Service() {
     private fun createLocationRequest() {
         locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY,
-            30000L
+            300000L // ← 300,000 ms = 5 minutes
         )
-        .setMinUpdateIntervalMillis(10000L)
+        .setMinUpdateIntervalMillis(60000L) // ← 60,000 ms = 1 minute
         .setWaitForAccurateLocation(false)
         .build()
     }
