@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -21,6 +21,8 @@ import styles from '../css/timelog.styles';
 import api from '../context/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
+import { useFocusEffect } from '@react-navigation/native';
+import { AppState } from 'react-native';
 
 const { LocationModule } = NativeModules;
 const locationEventEmitter = new NativeEventEmitter(LocationModule);
@@ -295,12 +297,27 @@ const TimeLog = () => {
       setLogs([]);
     }
   };
+  useFocusEffect(
+    useCallback(() => {
+      if (user && !authLoading) {
+        fetchTodayTimelog();
+        fetchLogHistory();
+      }
+    }, [user, authLoading, startDate, endDate])
+  );
 
   useEffect(() => {
-    if (user && !authLoading) {
-      fetchLogHistory();
-    }
-  }, [user, startDate, endDate, authLoading]);
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (nextAppState === 'active' && user && !authLoading) {
+        fetchTodayTimelog();
+        fetchLogHistory();
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [user, authLoading, startDate, endDate]);
+
 
   const timeStringToSeconds = (timeStr) => {
     const [h, m, s] = timeStr.split(':').map(Number);

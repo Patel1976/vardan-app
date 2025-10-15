@@ -13,7 +13,7 @@ const CustomHeader = () => {
   const navigation = useNavigation();
   const { setIsLoggedIn } = useAuth();
   const { isHeaderDropdownOpen, setIsHeaderDropdownOpen } = useUI();
-  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://api.vardanrealty.com/';
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {

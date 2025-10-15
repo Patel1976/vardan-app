@@ -37,7 +37,7 @@ const EmergencyLog = () => {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://api.vardanrealty.com/';
 
   const requestCameraPermission = async () => {
     try {

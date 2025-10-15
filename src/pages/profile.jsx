@@ -24,7 +24,7 @@ const Profile = () => {
   const [formData, setFormData] = useState({});
   const { user, setUser } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
-  const IMAGE_BASE_URL = 'https://59fc11b6dc47.ngrok-free.app/';
+  const IMAGE_BASE_URL = 'https://api.vardanrealty.com/';
   useEffect(() => {
     const fetchUserData = async () => {
       const userData = await AsyncStorage.getItem('user_data');
