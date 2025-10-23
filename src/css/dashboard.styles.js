@@ -104,23 +104,28 @@ export default StyleSheet.create({
   },
   logDate: {
     fontWeight: 'bold',
-    fontSize: 14,
-    color: '#222',
+    fontSize: 16,
+    color: '#333',
   },
   logTime: {
-    fontSize: 13,
+    fontSize: 14,
     color: '#444',
     marginTop: 4,
   },
   logBreak: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: 14,
+    color: '#222222',
+  },
+  durationBox: {
+    backgroundColor: '#f6861f',
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 12,
   },
   logDuration: {
     fontSize: 13,
-    color: '#f6861f',
+    color: '#fff',
     fontWeight: '600',
-    marginTop: 4,
   },
   noData: {
     textAlign: 'center',

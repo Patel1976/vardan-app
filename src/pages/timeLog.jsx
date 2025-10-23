@@ -89,7 +89,7 @@ const TimeLog = () => {
 
   useEffect(() => {
     const subscription = locationEventEmitter.addListener('onLocationUpdate', (locationData) => {
-      console.log('Received location from native service:', locationData);
+      // console.log('Received location from native service:', locationData);
     });
     return () => {
       subscription.remove();

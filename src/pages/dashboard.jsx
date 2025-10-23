@@ -90,6 +90,7 @@ const Dashboard = () => {
           totalBreakTime: timeStringToFloat(summary.total_break),
         });
         setRecentLogs(filteredLogs);
+        console.log("Log", res.data);
       }
     } catch (err) {
       console.error('Weekly Log Fetch Error:', err);
@@ -105,6 +106,12 @@ const Dashboard = () => {
   const timeStringToSeconds = (timeStr) => {
     const [h, m, s] = timeStr.split(':').map(Number);
     return h * 3600 + m * 60 + s;
+  };
+
+  const formatBreakTime = (timeStr) => {
+    if (!timeStr) return "00h 00m";
+    const [h, m] = timeStr.split(":").map(Number);
+    return `${h.toString().padStart(2, "0")}h ${m.toString().padStart(2, "0")}m`;
   };
 
   const formatElapsedTime = (totalSeconds) => {
@@ -145,11 +152,15 @@ const Dashboard = () => {
               <View style={styles.row}>
                 <View style={styles.block}>
                   <Text style={styles.blockLabel}>Check In</Text>
-                  <Text style={styles.blockValue}>{todayLog.check_in}</Text>
+                  <Text style={styles.blockValue}>
+                    {todayLog?.check_in
+                      ? format(new Date(`${todayLog.date}T${todayLog.check_in}`), 'hh:mm a')
+                      : '--:--'}
+                  </Text>
                 </View>
                 <View style={styles.block}>
                   <Text style={styles.blockLabel}>Break Time</Text>
-                  <Text style={styles.blockValue}>{todayLog.break_hours}</Text>
+                  <Text style={styles.blockValue}>{formatBreakTime(todayLog.break_hours)}</Text>
                 </View>
               </View>
             </>
@@ -221,10 +232,15 @@ const Dashboard = () => {
                   <View style={styles.logItem}>
                     <View style={[styles.logInfo, { justifyContent: 'space-between' }]}>
                       <Text style={styles.logDate}>{format(new Date(item.date), 'EEE, MMM d')}</Text>
-                      <Text style={styles.logDuration}>{totalHours}h {totalMinutes}m</Text>
+                      <View style={styles.durationBox}>
+                        <Text style={styles.logDuration}>{totalHours}h {totalMinutes}m</Text>
+                      </View>
                     </View>
                     <View style={[styles.logInfo, { justifyContent: 'space-between' }]}>
-                      <Text style={styles.logTime}>{item.check_in || '--:--'} - {item.check_out || '--:--'}</Text>
+                      <Text style={styles.logTime}>
+                        {item.check_in ? format(new Date(`${item.date}T${item.check_in}`), 'hh:mm a') : '--:--'} -
+                        {item.check_out ? format(new Date(`${item.date}T${item.check_out}`), 'hh:mm a') : '--:--'}
+                      </Text>
                       <Text style={styles.logBreak}>Break: {breakHours}h {breakMinutes}m</Text>
                     </View>
                   </View>

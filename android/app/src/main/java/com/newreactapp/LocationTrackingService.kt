@@ -38,6 +38,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.Calendar
+import java.util.Date
 
 class LocationTrackingService : Service() {
 
@@ -60,8 +62,9 @@ class LocationTrackingService : Service() {
         }
     }
 
-    private val BASE_API_URL = "https://e5c91d70c038.ngrok-free.app/api/app"
+    private val BASE_API_URL ="https://api.vardanrealty.com/api/app"
     private val ADD_STAFF_LOCATION_ENDPOINT = "/add-staff-location"
+    private val AUTO_STAFF_CHECKOUT = "/auto-checkout"
 
     override fun onCreate() {
         super.onCreate()
@@ -79,6 +82,20 @@ class LocationTrackingService : Service() {
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
         handler.post(updateNotificationRunnable)
+        timeCheckerHandler.post(timeCheckerRunnable)
+    }
+    private val timeCheckerHandler = Handler(Looper.getMainLooper())
+    private val timeCheckerRunnable = object : Runnable {
+        override fun run() {
+            val calendar = Calendar.getInstance()
+            val hour = calendar.get(Calendar.HOUR_OF_DAY)
+            val minute = calendar.get(Calendar.MINUTE)
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(calendar.time)
+            if (hour == 23 && (minute == 59 || minute == 58 || minute == 57 || minute == 56)) {
+                callAutoCheckout()
+            }
+            timeCheckerHandler.postDelayed(this, 60000L)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -133,9 +150,9 @@ class LocationTrackingService : Service() {
     private fun createLocationRequest() {
         locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY,
-            300000L // ← 300,000 ms = 5 minutes
+            1800000L // ← 1,800,000 ms = 30 minutes
         )
-        .setMinUpdateIntervalMillis(60000L) // ← 60,000 ms = 1 minute
+        .setMinUpdateIntervalMillis(300000L) // ← 300,000 ms = 5 minutes
         .setWaitForAccurateLocation(false)
         .build()
     }
@@ -154,6 +171,12 @@ class LocationTrackingService : Service() {
                         sendLocationToReactNative(location) 
                         sendLocationToBackend(location) 
                     }
+                    val now = System.currentTimeMillis()
+                    val calendar = java.util.Calendar.getInstance()
+                    calendar.timeInMillis = now
+                    val hour = calendar.get(Calendar.HOUR_OF_DAY)
+                    val minute = calendar.get(Calendar.MINUTE)
+                    val second = calendar.get(Calendar.SECOND)
                 }
             }
         }
@@ -239,16 +262,93 @@ class LocationTrackingService : Service() {
 
     private fun stopLocationUpdates() {
         if (::fusedLocationClient.isInitialized && ::locationCallback.isInitialized) {
-            fusedLocationClient.removeLocationUpdates(locationCallback)
-                .addOnSuccessListener { Log.d(TAG, "Location updates stopped successfully.") }
-                .addOnFailureListener { e -> Log.e(TAG, "Failed to stop location updates: ${e.message}") }
+            fusedLocationClient.lastLocation
+                .addOnSuccessListener { location ->
+                    if (location != null) {
+                        sendLocationToBackend(location)
+                        sendLocationToReactNative(location)
+                    }
+                    fusedLocationClient.removeLocationUpdates(locationCallback)
+                        .addOnSuccessListener { Log.d(TAG, "Location updates stopped successfully.") }
+                        .addOnFailureListener { e -> Log.e(TAG, "Failed to stop location updates: ${e.message}") }
+                }
+                .addOnFailureListener { e ->
+                    Log.e(TAG, "Failed to get last location: ${e.message}")
+                    fusedLocationClient.removeLocationUpdates(locationCallback)
+                        .addOnSuccessListener { Log.d(TAG, "Location updates stopped successfully (no last location).") }
+                        .addOnFailureListener { ex -> Log.e(TAG, "Failed to stop location updates: ${ex.message}") }
+                }
         }
     }
 
     override fun onDestroy() {
-        super.onDestroy()
         Log.d(TAG, "LocationTrackingService onDestroy")
         stopLocationUpdates()
+        timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
         stopForeground(true)
+        super.onDestroy()
+    }
+
+    private fun callAutoCheckout() {
+        val sharedPrefs = getSharedPreferences("NTWG", Context.MODE_PRIVATE)
+        val userId = sharedPrefs.getString("user_id", null)
+        val authToken = sharedPrefs.getString("auth_token", null)
+        if (userId == null || authToken.isNullOrEmpty()) return
+        val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+        val jsonBody = JSONObject().apply {
+            put("user_id", userId)
+            put("date", java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()))
+        }.toString()
+        val request = Request.Builder()
+            .url("$BASE_API_URL$AUTO_STAFF_CHECKOUT")
+            .post(jsonBody.toRequestBody(jsonMediaType))
+            .addHeader("Authorization", "Bearer $authToken")
+            .build()
+        okHttpClient.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                Log.e(TAG, "Auto check-out failed: ${e.message}")
+            }
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    if (response.isSuccessful) {
+                        Log.d(TAG, "Auto check-out success")
+                        if (ActivityCompat.checkSelfPermission(
+                            this@LocationTrackingService,
+                            Manifest.permission.ACCESS_FINE_LOCATION
+                        ) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            fusedLocationClient.lastLocation
+                                .addOnSuccessListener { location ->
+                                    if (location != null) {
+                                        Log.d(TAG, "📍Sending final location after auto-checkout")
+                                        sendLocationToBackend(location)
+                                    } else {
+                                        Log.w(TAG, "⚠️ No last location available for final send.")
+                                    }
+                                    stopLocationUpdates()
+                                    timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
+                                    stopForeground(true)
+                                    stopSelf()
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e(TAG, "Failed to get last location: ${e.message}")
+                                    stopLocationUpdates()
+                                    timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
+                                    stopForeground(true)
+                                    stopSelf()
+                                }
+                        } else {
+                            Log.e(TAG, "Location permission not granted, skipping final send.")
+                            stopLocationUpdates()
+                            timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
+                            stopForeground(true)
+                            stopSelf()
+                        }
+                    } else {
+                        Log.e(TAG, "Auto check-out failed: ${response.code}")
+                    }
+                }
+            }
+        })
     }
 }
