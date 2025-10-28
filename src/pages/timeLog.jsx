@@ -62,6 +62,8 @@ const TimeLog = () => {
   const [isCheckOutLoading, setIsCheckOutLoading] = useState(false);
   const [isTodayLogLoading, setIsTodayLogLoading] = useState(true);
 
+  const [bothDatesSelected, setBothDatesSelected] = useState(false);
+
   useEffect(() => {
     const loadUserAndSyncNativePrefs = async () => {
       const userData = await AsyncStorage.getItem('user_data');
@@ -147,7 +149,7 @@ const TimeLog = () => {
       );
       if (response.data.success) {
         await fetchTodayTimelog();
-        await fetchLogHistory();
+        await fetchLogHistory(startDate, endDate);
       } else {
         setIsCheckedIn(false);
         setCheckInTime(null);
@@ -182,7 +184,7 @@ const TimeLog = () => {
       );
       if (response.data.success) {
         await fetchTodayTimelog();
-        await fetchLogHistory();
+        await fetchLogHistory(startDate, endDate);
       } else {
         setIsCheckedIn(true);
         LocationModule.startLocationService();
@@ -265,18 +267,67 @@ const TimeLog = () => {
   useEffect(() => {
     if (user && !authLoading) {
       fetchTodayTimelog();
+      fetchLogHistory(startDate, endDate);
     }
   }, [user, authLoading]);
 
-  const fetchLogHistory = async () => {
+  const handleStartDateChange = (event, selectedDate) => {
+    setShowStartPicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selectedDate) {
+      const today = new Date();
+      let newStartDate = selectedDate;
+      let newEndDate = endDate;
+
+      // If endDate is before new startDate
+      if (!endDate || endDate < selectedDate) {
+        newEndDate = new Date(selectedDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+        if (newEndDate > today) newEndDate = today;
+      }
+
+      // Else if gap > 30 days
+      if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > 30) {
+        newEndDate = new Date(newStartDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+        if (newEndDate > today) newEndDate = today;
+      }
+
+      // Update state
+      setStartDate(newStartDate);
+      setEndDate(newEndDate);
+      setBothDatesSelected(true);
+
+      // Immediately fetch with correct dates
+      fetchLogHistoryWithDates(newStartDate, newEndDate);
+    }
+  };
+
+  const handleEndDateChange = (event, selectedDate) => {
+    setShowEndPicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selectedDate) {
+      const today = new Date();
+      let newEndDate = selectedDate > today ? today : selectedDate;
+      let newStartDate = startDate;
+
+      if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > 30) {
+        newStartDate = new Date(newEndDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+
+      setEndDate(newEndDate);
+      setStartDate(newStartDate);
+      setBothDatesSelected(true);
+
+      fetchLogHistoryWithDates(newStartDate, newEndDate);
+    }
+  };
+
+  const fetchLogHistory = async (start, end) => {
     if (!user || authLoading) return;
     try {
       const response = await api.post(
         '/staff-timelog-range',
         {
           user_id: user.id,
-          start_date: startDate.toISOString().split('T')[0],
-          end_date: endDate.toISOString().split('T')[0],
+          start_date: format(start, 'yyyy-MM-dd'),
+          end_date: format(end, 'yyyy-MM-dd'),
         }
       );
       if (response.data.success && response.data.data.length > 0) {
@@ -297,11 +348,18 @@ const TimeLog = () => {
       setLogs([]);
     }
   };
+  useEffect(() => {
+    if (bothDatesSelected && user) {
+      fetchLogHistory(startDate, endDate);
+      setBothDatesSelected(false);
+    }
+  }, [bothDatesSelected, startDate, endDate, user]);
+
   useFocusEffect(
     useCallback(() => {
       if (user && !authLoading) {
         fetchTodayTimelog();
-        fetchLogHistory();
+        fetchLogHistory(startDate, endDate);
       }
     }, [user, authLoading, startDate, endDate])
   );
@@ -310,7 +368,7 @@ const TimeLog = () => {
     const subscription = AppState.addEventListener('change', nextAppState => {
       if (nextAppState === 'active' && user && !authLoading) {
         fetchTodayTimelog();
-        fetchLogHistory();
+        fetchLogHistory(startDate, endDate);
       }
     });
     return () => {
@@ -413,7 +471,7 @@ const TimeLog = () => {
                     new Date(
                       todayLog.punches.find(p => p.type === 'check-in')?.timestamp.replace(' ', 'T')
                     ),
-                    'p'
+                    'hh:mm a'
                   )
                   : '--:--'}
               </Text>
@@ -422,7 +480,7 @@ const TimeLog = () => {
               <Icon name="pause" size={16} color="#f6861f" />
               <Text style={styles.metaText}>Break time</Text>
               <Text style={styles.metaValue}>
-                {todayLog ? `${Math.floor(todayLog.totalBreakSecs / 3600)}h ${Math.floor((todayLog.totalBreakSecs % 3600) / 60)}m` : '0h 0m'}
+                {todayLog ? `${String(Math.floor(todayLog.totalBreakSecs / 3600)).padStart(2, '0')}h ${String(Math.floor((todayLog.totalBreakSecs % 3600) / 60)).padStart(2, '0')}m` : '00h 00m'}
               </Text>
             </View>
           </View>
@@ -470,17 +528,8 @@ const TimeLog = () => {
             value={startDate}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            minimumDate={new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - 7)}
-            maximumDate={endDate}
-            onChange={(event, selectedDate) => {
-              setShowStartPicker(Platform.OS === 'ios');
-              if (event.type === 'set' && selectedDate) {
-                setStartDate(selectedDate);
-                if (selectedDate > endDate) {
-                  setEndDate(selectedDate);
-                }
-              }
-            }}
+            maximumDate={new Date()}
+            onChange={handleStartDateChange}
           />
         )}
 
@@ -490,16 +539,8 @@ const TimeLog = () => {
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             minimumDate={startDate}
-            maximumDate={new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7)}
-            onChange={(event, selectedDate) => {
-              setShowEndPicker(Platform.OS === 'ios');
-              if (event.type === 'set' && selectedDate) {
-                setEndDate(selectedDate);
-                if (selectedDate < startDate) {
-                  setStartDate(selectedDate);
-                }
-              }
-            }}
+            maximumDate={new Date()}
+            onChange={handleEndDateChange}
           />
         )}
         <View style={styles.cardContent}>
@@ -510,10 +551,18 @@ const TimeLog = () => {
             </View>
           ) : (
             logs.map((log) => {
-              const workHours = Math.floor(log.totalWorkSeconds / 3600);
-              const workMinutes = Math.floor((log.totalWorkSeconds % 3600) / 60);
-              const breakHours = Math.floor(log.breakTime / 3600);
-              const breakMinutes = Math.floor((log.breakTime % 3600) / 60);
+              const workHours = Math.floor(log.totalWorkSeconds / 3600)
+                .toString()
+                .padStart(2, '0');
+              const workMinutes = Math.floor((log.totalWorkSeconds % 3600) / 60)
+                .toString()
+                .padStart(2, '0');
+              const breakHours = Math.floor(log.breakTime / 3600)
+                .toString()
+                .padStart(2, '0');
+              const breakMinutes = Math.floor((log.breakTime % 3600) / 60)
+                .toString()
+                .padStart(2, '0');
               return (
                 <LinearGradient
                   key={log.id}
@@ -532,7 +581,7 @@ const TimeLog = () => {
                     <View style={styles.logRow}>
                       <Text style={styles.logTime}>
                         {log.checkInTime && log.checkOutTime
-                          ? `${format(log.checkInTime, 'p')} - ${format(log.checkOutTime, 'p')}`
+                          ? `${format(log.checkInTime, 'hh:mm a')} - ${format(log.checkOutTime, 'hh:mm a')}`
                           : '--:--'}
                       </Text>
                       <Text style={styles.logBreak}>Break: {breakHours}h {breakMinutes}m</Text>

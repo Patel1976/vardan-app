@@ -150,9 +150,9 @@ class LocationTrackingService : Service() {
     private fun createLocationRequest() {
         locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY,
-            1800000L // ← 1,800,000 ms = 30 minutes
+            1800000L // ← 1800,000 ms = 30 minutes
         )
-        .setMinUpdateIntervalMillis(300000L) // ← 300,000 ms = 5 minutes
+        .setMinUpdateIntervalMillis(1800000L) // ← 1800,000 ms = 30 minutes
         .setWaitForAccurateLocation(false)
         .build()
     }

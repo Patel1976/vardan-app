@@ -27,7 +27,7 @@ const EmergencyLog = () => {
   const [endDate, setEndDate] = useState(today);
   const [startDate, setStartDate] = useState(() => {
     const d = new Date(today);
-    d.setDate(today.getDate() - 6);
+    d.setDate(today.getDate() - 7);
     return d;
   });
   const [image, setImage] = useState(null);
@@ -179,6 +179,46 @@ const EmergencyLog = () => {
     }
   };
 
+  const handleStartDateChange = (event, selectedDate) => {
+    setShowStartPicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selectedDate) {
+      let newStartDate = selectedDate;
+      let newEndDate = endDate;
+      const maxDays = 7; // changed from 30 to 7
+
+      if (!endDate || endDate < newStartDate) {
+        newEndDate = new Date(newStartDate.getTime() + maxDays * 24 * 60 * 60 * 1000);
+        if (newEndDate > today) newEndDate = today;
+      } else if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > maxDays) {
+        newEndDate = new Date(newStartDate.getTime() + maxDays * 24 * 60 * 60 * 1000);
+        if (newEndDate > today) newEndDate = today;
+      }
+
+      setStartDate(newStartDate);
+      setEndDate(newEndDate);
+
+      onDateRangeChange?.(newStartDate, newEndDate);
+    }
+  };
+
+  const handleEndDateChange = (event, selectedDate) => {
+    setShowEndPicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selectedDate) {
+      let newEndDate = selectedDate > today ? today : selectedDate;
+      let newStartDate = startDate;
+      const maxDays = 7; // changed from 30 to 7
+
+      if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > maxDays) {
+        newStartDate = new Date(newEndDate.getTime() - maxDays * 24 * 60 * 60 * 1000);
+      }
+
+      setStartDate(newStartDate);
+      setEndDate(newEndDate);
+
+      onDateRangeChange?.(newStartDate, newEndDate);
+    }
+  };
+
   useEffect(() => {
     fetchLogs();
   }, [startDate, endDate]);
@@ -233,7 +273,7 @@ const EmergencyLog = () => {
             value={reason}
             onChangeText={setReason}
             editable={!isSubmitting}
-            multiline={true} 
+            multiline={true}
           />
 
           <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={isSubmitting}>
@@ -292,12 +332,8 @@ const EmergencyLog = () => {
             value={startDate}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            minimumDate={new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - 6)}
-            maximumDate={endDate}
-            onChange={(event, selectedDate) => {
-              if (Platform.OS === 'android') setShowStartPicker(false);
-              if (selectedDate) setStartDate(selectedDate);
-            }}
+            maximumDate={today}
+            onChange={handleStartDateChange}
           />
         )}
 
@@ -307,11 +343,8 @@ const EmergencyLog = () => {
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             minimumDate={startDate}
-            maximumDate={new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7) > today ? today : new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7)}
-            onChange={(event, selectedDate) => {
-              if (Platform.OS === 'android') setShowEndPicker(false);
-              if (selectedDate) setEndDate(selectedDate);
-            }}
+            maximumDate={today}
+            onChange={handleEndDateChange}
           />
         )}
 

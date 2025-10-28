@@ -35,7 +35,7 @@ export default StyleSheet.create({
     borderRadius: 6,
   },
   cardContent: {
-    paddingBottom: 15,
+    paddingBottom: 30,
     paddingHorizontal: 20,
   },
   subText: {
@@ -78,10 +78,11 @@ export default StyleSheet.create({
     justifyContent: 'space-between',
   },
   reportItem: {
-    width: '48%',
-    padding: 12,
+    width: '47%',
+    padding: 15,
     borderRadius: 8,
-    marginBottom: 12,
+    marginBottom: 15,
+    marginTop: 5,
   },
   reportLabel: {
     fontSize: 14,
@@ -89,7 +90,7 @@ export default StyleSheet.create({
     textAlign: 'center',
   },
   reportValue: {
-    fontSize: 30,
+    fontSize: 25,
     color: '#f6861f',
     fontWeight: '600',
     marginTop: 4,

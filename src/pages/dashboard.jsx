@@ -79,15 +79,16 @@ const Dashboard = () => {
   const fetchWeeklyLog = async (id) => {
     try {
       const res = await axios.post(`/dashboard-weekly-log/${id}`);
+      console.log("Weekly Log Response:", res.data);
       if (res.data.success) {
         const { summary, recent_logs } = res.data.data;
         const todayStr = format(today, 'yyyy-MM-dd');
         const filteredLogs = recent_logs.filter(log => log.date !== todayStr);
         setSummary({
-          totalHours: timeStringToFloat(summary.total_hours),
+          totalHours: formatTimeHHMM(summary.total_hours),
           presentDays: summary.present_days,
-          averageHours: timeStringToFloat(summary.avg_per_day),
-          totalBreakTime: timeStringToFloat(summary.total_break),
+          averageHours: formatTimeHHMM(summary.avg_per_day),
+          totalBreakTime: formatTimeHHMM(summary.total_break),
         });
         setRecentLogs(filteredLogs);
         console.log("Log", res.data);
@@ -95,6 +96,12 @@ const Dashboard = () => {
     } catch (err) {
       console.error('Weekly Log Fetch Error:', err);
     }
+  };
+
+  const formatTimeHHMM = (timeStr) => {
+    if (!timeStr) return "00h 00m";
+    const [h = 0, m = 0] = timeStr.split(":").map(Number);
+    return `${h.toString().padStart(2, "0")}h ${m.toString().padStart(2, "0")}m`;
   };
 
   const timeStringToFloat = (timeStr) => {
@@ -191,15 +198,15 @@ const Dashboard = () => {
         </View>
         <View style={styles.cardContent}>
           <View style={styles.grid}>
-            <ReportItem label="Total Hours" value={`${summary?.totalHours?.toFixed(1) || '0.0'}h`} />
-            <ReportItem label="Present Days" value={`${summary?.presentDays || '0'}/6`} />
-            <ReportItem label="Avg. Hours/Day" value={`${summary?.averageHours?.toFixed(1) || '0.0'}h`} />
-            <ReportItem label="Total Break" value={`${summary?.totalBreakTime?.toFixed(1) || '0.0'}h`} />
+            <ReportItem label="Total Hours" value={summary?.totalHours || '00h 00m'} />
+            <ReportItem label="Present Days" value={`${summary?.presentDays || '0'}/7`} />
+            <ReportItem label="Avg. Hours/Day" value={summary?.averageHours || '00h 00m'} />
+            <ReportItem label="Total Break" value={summary?.totalBreakTime || '00h 00m'} />
           </View>
         </View>
       </View>
 
-      {/* Recent Logs */}
+      {/* Recent Logs
       <View style={styles.card}>
         <LinearGradient colors={['#f6861f', '#ffd166']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.gradientHeader} />
         <View style={styles.cardHeader}>
@@ -238,8 +245,7 @@ const Dashboard = () => {
                     </View>
                     <View style={[styles.logInfo, { justifyContent: 'space-between' }]}>
                       <Text style={styles.logTime}>
-                        {item.check_in ? format(new Date(`${item.date}T${item.check_in}`), 'hh:mm a') : '--:--'} -
-                        {item.check_out ? format(new Date(`${item.date}T${item.check_out}`), 'hh:mm a') : '--:--'}
+                        {item.check_in ? format(new Date(`${item.date}T${item.check_in}`), 'hh:mm a') : '--:--'} - {item.check_out ? format(new Date(`${item.date}T${item.check_out}`), 'hh:mm a') : '--:--'}
                       </Text>
                       <Text style={styles.logBreak}>Break: {breakHours}h {breakMinutes}m</Text>
                     </View>
@@ -253,7 +259,7 @@ const Dashboard = () => {
             </View>
           )}
         </View>
-      </View>
+      </View> */}
     </ScrollView>
   );
 };
