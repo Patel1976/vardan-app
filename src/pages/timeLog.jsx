@@ -10,6 +10,7 @@ import {
   NativeEventEmitter,
   Alert,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import LinearGradient from 'react-native-linear-gradient';
@@ -22,7 +23,7 @@ import api from '../context/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
 import { useFocusEffect } from '@react-navigation/native';
-import { AppState } from 'react-native';
+import TimerDisplay from '../hooks/TimerDisplay';
 
 const { LocationModule } = NativeModules;
 const locationEventEmitter = new NativeEventEmitter(LocationModule);
@@ -42,7 +43,7 @@ const convertTimeStringToSeconds = (timeString) => {
 
 const TimeLog = () => {
   const [isCheckedIn, setIsCheckedIn] = useState(false);
-  const [elapsedTime, setElapsedTime] = useState(0);
+  // const [elapsedTime, setElapsedTime] = useState(0);
   const [checkInTime, setCheckInTime] = useState(null);
   const [checkOutTime, setCheckOutTime] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -61,8 +62,8 @@ const TimeLog = () => {
   const [isCheckInLoading, setIsCheckInLoading] = useState(false);
   const [isCheckOutLoading, setIsCheckOutLoading] = useState(false);
   const [isTodayLogLoading, setIsTodayLogLoading] = useState(true);
-
   const [bothDatesSelected, setBothDatesSelected] = useState(false);
+  const [baseTimeSeconds, setBaseTimeSeconds] = useState(0);
 
   useEffect(() => {
     const loadUserAndSyncNativePrefs = async () => {
@@ -79,15 +80,15 @@ const TimeLog = () => {
     }
   }, [authLoading]);
 
-  useEffect(() => {
-    let interval;
-    if (isCheckedIn && !isTodayLogLoading) {
-      interval = setInterval(() => {
-        setElapsedTime((prev) => prev + 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isCheckedIn, isTodayLogLoading]);
+  // useEffect(() => {
+  //   let interval;
+  //   if (isCheckedIn && !isTodayLogLoading) {
+  //     interval = setInterval(() => {
+  //       setElapsedTime((prev) => prev + 1);
+  //     }, 1000);
+  //   }
+  //   return () => clearInterval(interval);
+  // }, [isCheckedIn, isTodayLogLoading]);
 
   useEffect(() => {
     const subscription = locationEventEmitter.addListener('onLocationUpdate', (locationData) => {
@@ -142,7 +143,8 @@ const TimeLog = () => {
       const now = new Date();
       setIsCheckedIn(true);
       setCheckInTime(now);
-      setElapsedTime(0);
+      // setElapsedTime(0);
+      setBaseTimeSeconds(0);
       const response = await api.post(
         '/add-timelogs',
         { user_id: user.id, type: 'check-in' }
@@ -153,7 +155,8 @@ const TimeLog = () => {
       } else {
         setIsCheckedIn(false);
         setCheckInTime(null);
-        setElapsedTime(0);
+        // setElapsedTime(0);
+        setBaseTimeSeconds(0);
         LocationModule.stopLocationService();
         Alert.alert('Check-in Failed', response.data.message || 'Unknown error. Please try again.');
       }
@@ -162,7 +165,8 @@ const TimeLog = () => {
       Alert.alert('Error occurred during check-in', error.message || 'Please try again.');
       setIsCheckedIn(false);
       setCheckInTime(null);
-      setElapsedTime(0);
+      // setElapsedTime(0);
+      setBaseTimeSeconds(0);
       LocationModule.stopLocationService();
     } finally {
       setIsCheckInLoading(false);
@@ -211,7 +215,8 @@ const TimeLog = () => {
         const todayData = response.data.data[0];
         const punches = todayData.punches || [];
         const baseSeconds = timeStringToSeconds(todayData.total_hours);
-        setElapsedTime(baseSeconds);
+        // setElapsedTime(baseSeconds);
+        setBaseTimeSeconds(baseSeconds);
         let totalBreakSecs = 0;
         let currentCheckIn = null;
         let lastCheckOut = null;
@@ -250,7 +255,8 @@ const TimeLog = () => {
         }
       } else {
         setTodayLog(null);
-        setElapsedTime(0);
+        // setElapsedTime(0);
+        setBaseTimeSeconds(0);
         setIsCheckedIn(false);
         setCheckInTime(null);
         setCheckOutTime(null);
@@ -277,26 +283,18 @@ const TimeLog = () => {
       const today = new Date();
       let newStartDate = selectedDate;
       let newEndDate = endDate;
-
-      // If endDate is before new startDate
       if (!endDate || endDate < selectedDate) {
         newEndDate = new Date(selectedDate.getTime() + 30 * 24 * 60 * 60 * 1000);
         if (newEndDate > today) newEndDate = today;
       }
-
-      // Else if gap > 30 days
       if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > 30) {
         newEndDate = new Date(newStartDate.getTime() + 30 * 24 * 60 * 60 * 1000);
         if (newEndDate > today) newEndDate = today;
       }
-
-      // Update state
       setStartDate(newStartDate);
       setEndDate(newEndDate);
       setBothDatesSelected(true);
-
-      // Immediately fetch with correct dates
-      fetchLogHistoryWithDates(newStartDate, newEndDate);
+      fetchLogHistory(newStartDate, newEndDate);
     }
   };
 
@@ -306,16 +304,13 @@ const TimeLog = () => {
       const today = new Date();
       let newEndDate = selectedDate > today ? today : selectedDate;
       let newStartDate = startDate;
-
       if ((newEndDate - newStartDate) / (1000 * 3600 * 24) > 30) {
         newStartDate = new Date(newEndDate.getTime() - 30 * 24 * 60 * 60 * 1000);
       }
-
       setEndDate(newEndDate);
       setStartDate(newStartDate);
       setBothDatesSelected(true);
-
-      fetchLogHistoryWithDates(newStartDate, newEndDate);
+      fetchLogHistory(newStartDate, newEndDate);
     }
   };
 
@@ -406,18 +401,11 @@ const TimeLog = () => {
               <View style={styles.statusCard}>
                 <View style={styles.statusCardCheckin}>
                   <Text style={styles.subText}>Working Time</Text>
-                  <View style={styles.timerCircle}>
-                    {isTodayLogLoading ? (
-                      <ActivityIndicator size="large" color="#f6861f" />
-                    ) : (
-                      <Text style={styles.timerText}>
-                        {formatElapsedTime(elapsedTime)}
-                      </Text>
-                    )}
-                    <Text style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
-                      hrs&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;min&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sec
-                    </Text>
-                  </View>
+                  <TimerDisplay
+                    isCheckedIn={isCheckedIn}
+                    initialBaseSeconds={baseTimeSeconds}
+                    isLoading={isTodayLogLoading}
+                  />
                 </View>
                 <TouchableOpacity
                   onPress={handleCheckOut}
