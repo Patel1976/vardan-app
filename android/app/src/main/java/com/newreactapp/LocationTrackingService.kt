@@ -20,6 +20,12 @@ import androidx.annotation.NonNull
 import androidx.annotation.Nullable
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.Data
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -40,6 +46,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.Calendar
 import java.util.Date
+import androidx.work.ExistingWorkPolicy
 
 class LocationTrackingService : Service() {
 
@@ -293,62 +300,39 @@ class LocationTrackingService : Service() {
         val sharedPrefs = getSharedPreferences("NTWG", Context.MODE_PRIVATE)
         val userId = sharedPrefs.getString("user_id", null)
         val authToken = sharedPrefs.getString("auth_token", null)
-        if (userId == null || authToken.isNullOrEmpty()) return
-        val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-        val jsonBody = JSONObject().apply {
-            put("user_id", userId)
-            put("date", java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()))
-        }.toString()
-        val request = Request.Builder()
-            .url("$BASE_API_URL$AUTO_STAFF_CHECKOUT")
-            .post(jsonBody.toRequestBody(jsonMediaType))
-            .addHeader("Authorization", "Bearer $authToken")
+        if (userId.isNullOrEmpty() || authToken.isNullOrEmpty()) {
+            Log.e(TAG, "User credentials missing. Cannot schedule auto-checkout.")
+            return
+        }
+        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
+        val scheduledDateTime = dateFormat.format(Date())
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        okHttpClient.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                Log.e(TAG, "Auto check-out failed: ${e.message}")
-            }
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Auto check-out success")
-                        if (ActivityCompat.checkSelfPermission(
-                            this@LocationTrackingService,
-                            Manifest.permission.ACCESS_FINE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            fusedLocationClient.lastLocation
-                                .addOnSuccessListener { location ->
-                                    if (location != null) {
-                                        Log.d(TAG, "📍Sending final location after auto-checkout")
-                                        sendLocationToBackend(location)
-                                    } else {
-                                        Log.w(TAG, "⚠️ No last location available for final send.")
-                                    }
-                                    stopLocationUpdates()
-                                    timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
-                                    stopForeground(true)
-                                    stopSelf()
-                                }
-                                .addOnFailureListener { e ->
-                                    Log.e(TAG, "Failed to get last location: ${e.message}")
-                                    stopLocationUpdates()
-                                    timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
-                                    stopForeground(true)
-                                    stopSelf()
-                                }
-                        } else {
-                            Log.e(TAG, "Location permission not granted, skipping final send.")
-                            stopLocationUpdates()
-                            timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
-                            stopForeground(true)
-                            stopSelf()
-                        }
-                    } else {
-                        Log.e(TAG, "Auto check-out failed: ${response.code}")
-                    }
-                }
-            }
-        })
+        val inputData = Data.Builder()
+            .putString("user_id", userId)
+            .putString("auth_token", authToken)
+            .putString("date_time", scheduledDateTime)
+            .build()
+        val autoCheckoutRequest = OneTimeWorkRequest.Builder(AutoCheckoutWorker::class.java)
+            .setConstraints(constraints)
+            .setInputData(inputData)
+            .addTag("AUTO_CHECKOUT_DAILY")
+            .setBackoffCriteria(
+                BackoffPolicy.LINEAR,
+                10000L,
+                TimeUnit.MILLISECONDS
+            )
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            "AutoCheckoutJob",
+            ExistingWorkPolicy.KEEP,
+            autoCheckoutRequest
+        )
+        Log.d(TAG, "Auto Checkout Work successfully enqueued for $scheduledDateTime. Shutting down service.")
+        timeCheckerHandler.removeCallbacks(timeCheckerRunnable)
+        stopLocationUpdates() 
+        stopForeground(true)
+        stopSelf()
     }
 }
