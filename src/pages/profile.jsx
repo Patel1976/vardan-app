@@ -150,7 +150,6 @@ const Profile = () => {
           },
         }
       );
-      console.log('Response:', response.data);
       if (response.data.success) {
         Alert.alert('Success', 'Profile updated successfully');
         setIsEditing(false);

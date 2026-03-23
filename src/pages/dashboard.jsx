@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, FlatList } from 'react-native';
+import { Text, View, ScrollView } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { format } from 'date-fns';
 import AntDesign from 'react-native-vector-icons/AntDesign';
@@ -79,7 +79,6 @@ const Dashboard = () => {
   const fetchWeeklyLog = async (id) => {
     try {
       const res = await axios.post(`/dashboard-weekly-log/${id}`);
-      console.log("Weekly Log Response:", res.data);
       if (res.data.success) {
         const { summary, recent_logs } = res.data.data;
         const todayStr = format(today, 'yyyy-MM-dd');
@@ -91,7 +90,6 @@ const Dashboard = () => {
           totalBreakTime: formatTimeHHMM(summary.total_break),
         });
         setRecentLogs(filteredLogs);
-        console.log("Log", res.data);
       }
     } catch (err) {
       console.error('Weekly Log Fetch Error:', err);
@@ -102,12 +100,6 @@ const Dashboard = () => {
     if (!timeStr) return "00h 00m";
     const [h = 0, m = 0] = timeStr.split(":").map(Number);
     return `${h.toString().padStart(2, "0")}h ${m.toString().padStart(2, "0")}m`;
-  };
-
-  const timeStringToFloat = (timeStr) => {
-    const parts = timeStr.split(':').map(Number);
-    const [h, m, s] = [parts[0] || 0, parts[1] || 0, parts[2] || 0];
-    return h + m / 60 + s / 3600;
   };
 
   const timeStringToSeconds = (timeStr) => {
@@ -205,61 +197,6 @@ const Dashboard = () => {
           </View>
         </View>
       </View>
-
-      {/* Recent Logs
-      <View style={styles.card}>
-        <LinearGradient colors={['#f6861f', '#ffd166']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.gradientHeader} />
-        <View style={styles.cardHeader}>
-          <LinearGradient
-            colors={['rgba(246, 134, 31, 0.1)', 'rgba(246, 134, 31, 0)']}
-            start={{ x: 1, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.titleGradient}
-          >
-            <View style={styles.cardTitleRow}>
-              <Feather name="clock" size={25} color="#f6861f" style={{ marginRight: 6 }} />
-              <Text style={styles.cardTitle}>Recent Logs</Text>
-            </View>
-          </LinearGradient>
-        </View>
-        <View style={styles.cardContent}>
-          {recentLogs.length > 0 ? (
-            recentLogs.map((item) => {
-              const [totalHours, totalMinutes] = (item.total_hours || '00:00').split(':');
-              const [breakHours, breakMinutes] = (item.break_hours || '00:00').split(':');
-
-              return (
-                <LinearGradient
-                  key={item.date}
-                  colors={['#ffffff', '#f6861f4d']}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={styles.logItemGradient}
-                >
-                  <View style={styles.logItem}>
-                    <View style={[styles.logInfo, { justifyContent: 'space-between' }]}>
-                      <Text style={styles.logDate}>{format(new Date(item.date), 'EEE, MMM d')}</Text>
-                      <View style={styles.durationBox}>
-                        <Text style={styles.logDuration}>{totalHours}h {totalMinutes}m</Text>
-                      </View>
-                    </View>
-                    <View style={[styles.logInfo, { justifyContent: 'space-between' }]}>
-                      <Text style={styles.logTime}>
-                        {item.check_in ? format(new Date(`${item.date}T${item.check_in}`), 'hh:mm a') : '--:--'} - {item.check_out ? format(new Date(`${item.date}T${item.check_out}`), 'hh:mm a') : '--:--'}
-                      </Text>
-                      <Text style={styles.logBreak}>Break: {breakHours}h {breakMinutes}m</Text>
-                    </View>
-                  </View>
-                </LinearGradient>
-              );
-            })
-          ) : (
-            <View style={{ padding: 10, alignItems: 'center' }}>
-              <Text style={[styles.noData, { color: '#22222a' }]}>No recent logs found.</Text>
-            </View>
-          )}
-        </View>
-      </View> */}
     </ScrollView>
   );
 };
