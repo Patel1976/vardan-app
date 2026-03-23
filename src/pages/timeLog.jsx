@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  PermissionsAndroid,
   NativeModules,
   NativeEventEmitter,
   Alert,
@@ -19,21 +18,19 @@ import Icon from 'react-native-vector-icons/Feather';
 import AntIcon from 'react-native-vector-icons/AntDesign';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import styles from '../css/timelog.styles';
-import api from '../context/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { saveUserDataToNativePrefs } from '../context/nativePrefs';
 import { useFocusEffect } from '@react-navigation/native';
 import TimerDisplay from '../hooks/TimerDisplay';
+import {
+  getTodayTimelog,
+  checkIn,
+  checkOut,
+  getTimelogRange
+} from '../services/timelogService';
 
 const { LocationModule } = NativeModules;
 const locationEventEmitter = new NativeEventEmitter(LocationModule);
-
-const formatElapsedTime = (totalSeconds) => {
-  const hrs = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
-  const mins = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
-  const secs = (totalSeconds % 60).toString().padStart(2, '0');
-  return `${hrs}:${mins}:${secs}`;
-};
 
 const convertTimeStringToSeconds = (timeString) => {
   if (!timeString) return 0;
@@ -43,7 +40,6 @@ const convertTimeStringToSeconds = (timeString) => {
 
 const TimeLog = () => {
   const [isCheckedIn, setIsCheckedIn] = useState(false);
-  // const [elapsedTime, setElapsedTime] = useState(0);
   const [checkInTime, setCheckInTime] = useState(null);
   const [checkOutTime, setCheckOutTime] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -58,7 +54,7 @@ const TimeLog = () => {
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [todayLog, setTodayLog] = useState(null);
   const [user, setUser] = useState(null);
-  const { isLoggedIn, authLoading } = useAuth();
+  const { authLoading } = useAuth();
   const [isCheckInLoading, setIsCheckInLoading] = useState(false);
   const [isCheckOutLoading, setIsCheckOutLoading] = useState(false);
   const [isTodayLogLoading, setIsTodayLogLoading] = useState(true);
@@ -80,19 +76,8 @@ const TimeLog = () => {
     }
   }, [authLoading]);
 
-  // useEffect(() => {
-  //   let interval;
-  //   if (isCheckedIn && !isTodayLogLoading) {
-  //     interval = setInterval(() => {
-  //       setElapsedTime((prev) => prev + 1);
-  //     }, 1000);
-  //   }
-  //   return () => clearInterval(interval);
-  // }, [isCheckedIn, isTodayLogLoading]);
-
   useEffect(() => {
     const subscription = locationEventEmitter.addListener('onLocationUpdate', (locationData) => {
-      // console.log('Received location from native service:', locationData);
     });
     return () => {
       subscription.remove();
@@ -134,39 +119,25 @@ const TimeLog = () => {
       return;
     }
     const canProceed = await requestAllAppPermissions();
-    if (!canProceed) {
-      return;
-    }
+    if (!canProceed) return;
     setIsCheckInLoading(true);
     try {
-      LocationModule.startLocationService();
-      const now = new Date();
-      setIsCheckedIn(true);
-      setCheckInTime(now);
-      // setElapsedTime(0);
-      setBaseTimeSeconds(0);
-      const response = await api.post(
-        '/add-timelogs',
-        { user_id: user.id, type: 'check-in' }
-      );
-      if (response.data.success) {
+      const response = await checkIn(user.id);
+      if (response.success) {
+        const now = new Date();
+        // setIsCheckedIn(true);
+        setCheckInTime(now);
+        setBaseTimeSeconds(0);
+        LocationModule.startLocationService();
         await fetchTodayTimelog();
         await fetchLogHistory(startDate, endDate);
       } else {
-        setIsCheckedIn(false);
-        setCheckInTime(null);
-        // setElapsedTime(0);
-        setBaseTimeSeconds(0);
         LocationModule.stopLocationService();
-        Alert.alert('Check-in Failed', response.data.message || 'Unknown error. Please try again.');
+        Alert.alert('Check-in Failed', response.message || 'Unknown error. Please try again.');
       }
     } catch (error) {
       console.error('Check-in error:', error);
       Alert.alert('Error occurred during check-in', error.message || 'Please try again.');
-      setIsCheckedIn(false);
-      setCheckInTime(null);
-      // setElapsedTime(0);
-      setBaseTimeSeconds(0);
       LocationModule.stopLocationService();
     } finally {
       setIsCheckInLoading(false);
@@ -179,25 +150,22 @@ const TimeLog = () => {
       return;
     }
     setIsCheckOutLoading(true);
-    setIsCheckedIn(false);
-    LocationModule.stopLocationService();
+    
     try {
-      const response = await api.post(
-        '/add-timelogs',
-        { user_id: user.id, type: 'check-out' }
-      );
-      if (response.data.success) {
+      const response = await checkOut(user.id);
+      if (response.success) {
+        // setIsCheckedIn(false);
+        setCheckInTime(null);
+        LocationModule.stopLocationService();
         await fetchTodayTimelog();
         await fetchLogHistory(startDate, endDate);
       } else {
-        setIsCheckedIn(true);
         LocationModule.startLocationService();
-        Alert.alert('Check-out Failed', response.data.message || 'Unknown error. Please try again.');
+        Alert.alert('Check-out Failed', response.message || 'Unknown error. Please try again.');
       }
     } catch (error) {
       console.error('Check-out error:', error);
       Alert.alert('Error occurred during check-out', error.message || 'Please try again.');
-      setIsCheckedIn(true);
       LocationModule.startLocationService();
     } finally {
       setIsCheckOutLoading(false);
@@ -208,14 +176,11 @@ const TimeLog = () => {
     if (!user || authLoading) return;
     setIsTodayLogLoading(true);
     try {
-      const response = await api.post(
-        `/timelogs/${user.id}`
-      );
-      if (response.data.success && response.data.data.length > 0) {
-        const todayData = response.data.data[0];
+      const response = await getTodayTimelog(user.id);
+      if (response.success && response.data.length > 0) {
+        const todayData = response.data[0];
         const punches = todayData.punches || [];
         const baseSeconds = timeStringToSeconds(todayData.total_hours);
-        // setElapsedTime(baseSeconds);
         setBaseTimeSeconds(baseSeconds);
         let totalBreakSecs = 0;
         let currentCheckIn = null;
@@ -255,7 +220,6 @@ const TimeLog = () => {
         }
       } else {
         setTodayLog(null);
-        // setElapsedTime(0);
         setBaseTimeSeconds(0);
         setIsCheckedIn(false);
         setCheckInTime(null);
@@ -317,16 +281,13 @@ const TimeLog = () => {
   const fetchLogHistory = async (start, end) => {
     if (!user || authLoading) return;
     try {
-      const response = await api.post(
-        '/staff-timelog-range',
-        {
-          user_id: user.id,
-          start_date: format(start, 'yyyy-MM-dd'),
-          end_date: format(end, 'yyyy-MM-dd'),
-        }
+      const response = await getTimelogRange(
+        user.id,
+        format(start, 'yyyy-MM-dd'),
+        format(end, 'yyyy-MM-dd')
       );
-      if (response.data.success && response.data.data.length > 0) {
-        const formattedLogs = response.data.data.map((item, index) => ({
+      if (response.success && response.data.length > 0) {
+        const formattedLogs = response.data.map((item, index) => ({
           id: index,
           date: new Date(item.date),
           checkInTime: item.check_in ? new Date(`${item.date}T${item.check_in}`) : null,
@@ -371,7 +332,6 @@ const TimeLog = () => {
     };
   }, [user, authLoading, startDate, endDate]);
 
-
   const timeStringToSeconds = (timeStr) => {
     const [h, m, s] = timeStr.split(':').map(Number);
     return h * 3600 + m * 60 + s;
@@ -396,7 +356,11 @@ const TimeLog = () => {
           </LinearGradient>
         </View>
         <View style={styles.cardContent}>
-          {isCheckedIn ? (
+          {isTodayLogLoading ? (
+            <View style={{ paddingVertical: 40 }}>
+              <ActivityIndicator size="large" color="#f6861f" />
+            </View>
+          ) : isCheckedIn ? (
             <>
               <View style={styles.statusCard}>
                 <View style={styles.statusCardCheckin}>

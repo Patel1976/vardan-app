@@ -15,11 +15,6 @@ const Stack = createNativeStackNavigator();
 const AppNavigator = () => {
   const { isLoggedIn } = useAuth();
   useEffect(() => {
-    // if (Platform.OS === 'android') {
-    //   LocationModule.requestStartupPermissions()
-    //     .then(res => console.log(res))
-    //     .catch(err => console.error(err));
-    // }
     const checkPermissionsAndLocation = async () => {
       if (Platform.OS === 'android' && LocationModule) {
         try {
